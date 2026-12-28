@@ -43,7 +43,6 @@
   line-height: 1.25;
   overflow: hidden;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .bgx button {
   font: inherit;
@@ -311,13 +310,47 @@
   border-top: 2px dashed var(--frame-dim);
   padding-top: var(--space-3);
 }
+.bgx .bot-row,
+.bgx .activity-row,
+.bgx-layouts button,
+.bgx button.game-button,
+.bgx-replay button.icon-button,
+.bgx .idle-line button,
+.bgx button.bgx-quality,
+.bgx button.bgx-labels {
+  appearance: none;
+  display: inline;
+  position: static;
+  float: none;
+  overflow: visible;
+  opacity: 1;
+  transform: none;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: 0 none;
+  font: inherit;
+  color: inherit;
+  cursor: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+  letter-spacing: inherit;
+  white-space: inherit;
+}
 .bgx .bot-row {
-  all: unset;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--space-3);
+  gap: 0 var(--space-3);
   width: 100%;
   padding: 6px var(--space-2);
   cursor: pointer;
@@ -358,12 +391,11 @@
   padding: 0;
 }
 .bgx .activity-row {
-  all: unset;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto auto;
   align-items: center;
-  column-gap: var(--space-2);
+  gap: 0 var(--space-2);
   width: 100%;
   padding: 5px var(--space-2);
   cursor: pointer;
@@ -463,7 +495,6 @@
   opacity: 0.6;
 }
 .bgx .idle-line button {
-  all: unset;
   cursor: pointer;
 }
 .bgx .idle-line button:hover {
@@ -517,6 +548,7 @@
   padding: 4px;
   background: var(--scanlines), var(--panel);
   --b: 4px;
+  --tabs: 3;
 }
 .bgx-layouts .thumb {
   position: absolute;
@@ -529,7 +561,6 @@
   transition: transform 0.28s steps(6, end);
 }
 .bgx-layouts button {
-  all: unset;
   box-sizing: border-box;
   position: relative;
   display: flex;
@@ -576,7 +607,6 @@
   pointer-events: none;
 }
 .bgx button.game-button {
-  all: unset;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -776,11 +806,11 @@
 .bgx-hint.is-hidden {
   opacity: 0;
 }
-.bgx.is-still *,
-.bgx.is-still *::before,
-.bgx.is-still *::after {
-  animation: none !important;
-  transition: none !important;
+.bgx.is-still.is-still.is-still.is-still.is-still *,
+.bgx.is-still.is-still.is-still.is-still.is-still *::before,
+.bgx.is-still.is-still.is-still.is-still.is-still *::after {
+  animation: none;
+  transition: none;
 }
 @container bgx (max-width: 900px) {
   .bgx-agora { width: 296px; }
@@ -794,10 +824,10 @@
   .bgx-toolbar { top: auto; bottom: 84px; right: var(--edge); left: var(--edge); max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bgx *, .bgx *::before, .bgx *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
+  .bgx.bgx.bgx.bgx.bgx *, .bgx.bgx.bgx.bgx.bgx *::before, .bgx.bgx.bgx.bgx.bgx *::after {
+    animation: none;
+    transition-duration: 0.01ms;
+    transition-delay: 0s;
   }
 }
 .bgx button.gem-tag,
@@ -993,7 +1023,6 @@
   background: repeating-linear-gradient(90deg, #fff 0 6px, transparent 6px 8px);
 }
 .bgx-replay button.icon-button {
-  all: unset;
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -1053,7 +1082,6 @@
 }
 .bgx button.bgx-quality,
 .bgx button.bgx-labels {
-  all: unset;
   box-sizing: border-box;
   display: inline-flex;
   gap: var(--space-2);
@@ -1153,8 +1181,10 @@
 .bgx .bgx-status[hidden] {
   display: none;
 }
-.bgx.is-hidden-tab * {
-  animation-play-state: paused !important;
+.bgx.is-hidden-tab.is-hidden-tab.is-hidden-tab.is-hidden-tab.is-hidden-tab *,
+.bgx.is-hidden-tab.is-hidden-tab.is-hidden-tab.is-hidden-tab.is-hidden-tab *::before,
+.bgx.is-hidden-tab.is-hidden-tab.is-hidden-tab.is-hidden-tab.is-hidden-tab *::after {
+  animation-play-state: paused;
 }
 
 .workspace-leaf-content[data-type="bot-galaxy"] .view-content,
