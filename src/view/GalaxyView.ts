@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf } from "obsidian";
 import { createGalaxyLoader, type GalaxyData, type GalaxyLoader } from "../data/loadGalaxy";
 import { buildSceneInput } from "../model/sceneInput";
+import { bindHostEvents, hostOf, type HostBinding } from "../scene/host";
 import { createInterface, type InterfaceElements } from "../scene/dom";
 import { createGalaxyScene, type GalaxyScene, type SceneAssets, type SceneSettings } from "../scene/GalaxyScene";
 import type { BotGalaxySettings } from "../settingsModel";
@@ -8,7 +9,8 @@ import { listBotFolders, readBotFiles, readBotMeta } from "../sources/botFiles";
 import { createRunner, resolveOrcaPath } from "../sources/orcaClient";
 import { resolveDir } from "../sources/paths";
 import { isViewActive } from "./activity";
-import { createAssets, disposeAssets, registerFonts } from "./assets";
+import { createAssets, disposeAssets } from "./assets";
+import { registerFonts } from "./fonts";
 
 export const VIEW_TYPE = "bot-galaxy-view";
 
@@ -32,7 +34,10 @@ export class GalaxyView extends ItemView {
   private elements: InterfaceElements | null = null;
   private loader: GalaxyLoader | null = null;
   private intersection: IntersectionObserver | null = null;
+  private hostBinding: HostBinding | null = null;
+  private stopMigration: (() => void) | null = null;
   private pollTimer: number | null = null;
+  private pollWindow: Window = window;
   private visible = false;
   private closed = true;
   private appliedSignature = "";
@@ -69,12 +74,12 @@ export class GalaxyView extends ItemView {
     elements.status.textContent = "carregando…";
 
     try {
-      await registerFonts();
+      await registerFonts(root.ownerDocument);
     } catch (error) {
       console.error("[bot-galaxy] could not load the bundled fonts", error);
     }
     if (this.closed) return;
-    await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+    await new Promise<void>((resolve) => this.containerEl.win.requestAnimationFrame(() => resolve()));
     if (this.closed) return;
 
     try {
@@ -97,9 +102,8 @@ export class GalaxyView extends ItemView {
 
     this.appliedSignature = loaderSignature(this.getSettings());
     this.rebuildLoader();
-    this.registerDomEvent(activeDocument, "visibilitychange", () => this.evaluateVisibility());
-    this.registerDomEvent(window, "focus", () => this.evaluateVisibility());
-    this.registerDomEvent(window, "blur", () => this.evaluateVisibility());
+    this.hostBinding = bindHostEvents(root, () => this.evaluateVisibility());
+    this.stopMigration = root.onWindowMigrated(() => this.handleWindowMigrated());
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.evaluateVisibility()));
     this.registerEvent(this.app.workspace.on("layout-change", () => this.evaluateVisibility()));
     this.intersection = new IntersectionObserver(() => this.evaluateVisibility());
@@ -114,6 +118,10 @@ export class GalaxyView extends ItemView {
     this.loader = null;
     this.intersection?.disconnect();
     this.intersection = null;
+    this.hostBinding?.dispose();
+    this.hostBinding = null;
+    this.stopMigration?.();
+    this.stopMigration = null;
     this.releaseScene();
     this.elements = null;
     this.visible = false;
@@ -157,9 +165,18 @@ export class GalaxyView extends ItemView {
     });
   }
 
+  private handleWindowMigrated(): void {
+    if (this.closed) return;
+    this.stopPolling();
+    this.hostBinding?.rebind();
+    this.scene?.rehost();
+    if (this.visible) this.startPolling();
+  }
+
   private evaluateVisibility(): void {
     if (this.closed) return;
-    this.setVisible(isViewActive({ shown: this.containerEl.isShown(), documentHidden: activeDocument.hidden, windowFocused: activeDocument.hasFocus() }));
+    const { doc } = hostOf(this.containerEl);
+    this.setVisible(isViewActive({ shown: this.containerEl.isShown(), documentHidden: doc.hidden, windowFocused: doc.hasFocus() }));
   }
 
   private setVisible(next: boolean): void {
@@ -178,11 +195,12 @@ export class GalaxyView extends ItemView {
   private startPolling(): void {
     if (this.pollTimer !== null) return;
     const seconds = this.getSettings().pollSeconds;
-    this.pollTimer = window.setInterval(() => void this.refresh(), seconds * 1000);
+    this.pollWindow = this.containerEl.win;
+    this.pollTimer = this.pollWindow.setInterval(() => void this.refresh(), seconds * 1000);
   }
 
   private stopPolling(): void {
-    if (this.pollTimer !== null) window.clearInterval(this.pollTimer);
+    if (this.pollTimer !== null) this.pollWindow.clearInterval(this.pollTimer);
     this.pollTimer = null;
   }
 

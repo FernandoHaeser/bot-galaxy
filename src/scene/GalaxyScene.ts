@@ -23,6 +23,7 @@ import { createRandom } from "./random";
 import { pixelIcon } from "./icons";
 import { createSceneModel, type SceneModel } from "./model";
 import type { InterfaceElements } from "./dom";
+import { bindHostEvents, hostOf, isHostFocused } from "./host";
 import type { SceneInput, SceneNode, Timeline, Vec3 } from "./types";
 
 export type LayoutId = "brain" | "galaxy" | "system";
@@ -74,6 +75,7 @@ export interface GalaxyScene {
   setLayout: (layout: LayoutId) => void;
   stats: () => SceneStats;
   debug: SceneDebug;
+  rehost: () => void;
   dispose: () => void;
 }
 
@@ -198,7 +200,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
 
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 400);
   const scene = new THREE.Scene();
-  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotionQuery = hostOf(root).win.matchMedia("(prefers-reduced-motion: reduce)");
 
   const shared = {
     uTime: { value: 0 },
@@ -266,6 +268,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   let visible = true;
   let running = false;
   let frameHandle = 0;
+  let frameHost: Window = hostOf(root).win;
   let readyToRender = false;
   let flight: Flight | null = null;
   let intro: ReturnType<typeof createIntro> | null = null;
@@ -326,15 +329,20 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   }
 
   function shouldRun(): boolean {
-    if (disposed || !visible || !readyToRender || activeDocument.hidden) return false;
-    return activeDocument.hasFocus();
+    if (disposed || !visible || !readyToRender) return false;
+    return isHostFocused(root);
+  }
+
+  function scheduleFrame(): number {
+    frameHost = hostOf(root).win;
+    return frameHost.requestAnimationFrame(frame);
   }
 
   function wake(): void {
     if (running || !shouldRun()) return;
     running = true;
     lastTime = performance.now();
-    frameHandle = window.requestAnimationFrame(frame);
+    frameHandle = scheduleFrame();
   }
 
   function nodeWorld(index: number, out = new THREE.Vector3()): THREE.Vector3 {
@@ -499,7 +507,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     cssWidth = width;
     cssHeight = height;
     const budgetRatio = Math.sqrt(preset.pixelBudget / (cssWidth * cssHeight));
-    applyPixelRatio(Math.min(window.devicePixelRatio || 1, preset.ratioCap, budgetRatio));
+    applyPixelRatio(Math.min(hostOf(root).win.devicePixelRatio || 1, preset.ratioCap, budgetRatio));
     if (intro) intro.markDirty();
     wake();
   }
@@ -1124,7 +1132,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     }
     const interval = frameInterval(timeMs);
     if (interval > 0 && timeMs - lastTime < interval - 2) {
-      frameHandle = window.requestAnimationFrame(frame);
+      frameHandle = scheduleFrame();
       return;
     }
     const delta = Math.max(0, Math.min((timeMs - lastTime) / 1000, 0.1));
@@ -1205,7 +1213,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     updateLabels();
     if (intro && intro.active) intro.update(delta, screenOf(fit.center));
 
-    frameHandle = window.requestAnimationFrame(frame);
+    frameHandle = scheduleFrame();
   }
 
   function begin(input: SceneInput): void {
@@ -1329,11 +1337,19 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     };
   }
 
+  function rehost(): void {
+    if (disposed) return;
+    frameHost.cancelAnimationFrame(frameHandle);
+    running = false;
+    hostBinding.rebind();
+    resize();
+  }
+
   function dispose(): void {
     if (disposed) return;
     disposed = true;
     running = false;
-    window.cancelAnimationFrame(frameHandle);
+    frameHost.cancelAnimationFrame(frameHandle);
     cleanups.forEach((cleanup) => cleanup());
     cleanups.length = 0;
     if (intro) intro.dispose();
@@ -1456,12 +1472,8 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   const resizeObserver = new ResizeObserver(() => resize());
   resizeObserver.observe(container);
   cleanups.push(() => resizeObserver.disconnect());
-  const onWindowFocus = (): void => wake();
-  window.addEventListener("focus", onWindowFocus);
-  cleanups.push(() => window.removeEventListener("focus", onWindowFocus));
-  const onVisibility = (): void => wake();
-  activeDocument.addEventListener("visibilitychange", onVisibility);
-  cleanups.push(() => activeDocument.removeEventListener("visibilitychange", onVisibility));
+  const hostBinding = bindHostEvents(root, () => wake());
+  cleanups.push(() => hostBinding.dispose());
 
   quality.setMode(isStill && settings.quality === "auto" ? "high" : QUALITY_MODES.includes(settings.quality) ? settings.quality : "auto");
   state.layout = settings.layout;
@@ -1524,5 +1536,5 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
       })),
   };
 
-  return { setData, setVisible, applySettings, resize, startGrow, finishReplay, setLayout, stats, debug, dispose };
+  return { setData, setVisible, applySettings, resize, startGrow, finishReplay, setLayout, stats, debug, rehost, dispose };
 }

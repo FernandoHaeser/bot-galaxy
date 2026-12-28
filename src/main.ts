@@ -1,7 +1,7 @@
 import { Plugin, WorkspaceLeaf } from "obsidian";
 import { BotGalaxySettingTab } from "./settings";
 import { normalizeSettings, type BotGalaxySettings } from "./settingsModel";
-import { unregisterFonts } from "./view/assets";
+import { unregisterFonts } from "./view/fonts";
 import { GalaxyView, VIEW_TYPE, type ViewSettingsChange } from "./view/GalaxyView";
 
 export default class BotGalaxyPlugin extends Plugin {

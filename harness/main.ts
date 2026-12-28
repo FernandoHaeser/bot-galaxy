@@ -3,7 +3,8 @@ import { loadGalaxy } from "../src/data/loadGalaxy";
 import { buildSceneInput } from "../src/model/sceneInput";
 import { createInterface, type InterfaceElements } from "../src/scene/dom";
 import { createGalaxyScene, type GalaxyScene, type SceneAssets, type SceneSettings } from "../src/scene/GalaxyScene";
-import { createAssets, disposeAssets, registerFonts } from "../src/view/assets";
+import { createAssets, disposeAssets } from "../src/view/assets";
+import { registerFonts } from "../src/view/fonts";
 import { createFixtureRunner, type DemoFixture } from "../tests/support/fixtureRunner";
 import bots from "../tests/fixtures/demo/bots.json";
 import itemsDispatcher from "../tests/fixtures/demo/items-Dispatcher.json";
@@ -46,7 +47,7 @@ let session: Session | null = null;
 
 async function open(options: OpenOptions = {}): Promise<void> {
   if (session) throw new Error("already open");
-  await registerFonts();
+  await registerFonts(document);
   const pane = document.createElement("div");
   pane.className = "pane view-content bot-galaxy-view";
   pane.style.width = `${options.width ?? window.innerWidth}px`;

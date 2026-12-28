@@ -1,3 +1,4 @@
+import { hostOf } from './host';
 import handsJson from '../../assets/intro-hands.json';
 
 interface TipPosition {
@@ -122,7 +123,7 @@ const SPARK_SIZE = 13;
 const SPARK_ARM = 6;
 const SPARK_DIAGONAL = 4;
 
-const yieldToBrowser = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+const yieldToBrowser = (win: Window) => new Promise((resolve) => win.setTimeout(resolve, 0));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const mixColor = (amount: number) =>
@@ -157,7 +158,7 @@ function buildGlyphAtlas(deviceCell: number): GlyphAtlas {
   return { atlas, deviceCell, noiseOffset };
 }
 
-async function buildHandTexture(lines: string[], atlas: GlyphAtlas): Promise<HandTexture> {
+async function buildHandTexture(lines: string[], atlas: GlyphAtlas, win: Window): Promise<HandTexture> {
   const deviceCell = atlas.deviceCell;
   const columns = Math.max(...lines.map((line) => line.length));
   const texture = createEl('canvas');
@@ -173,7 +174,7 @@ async function buildHandTexture(lines: string[], atlas: GlyphAtlas): Promise<Han
       context.drawImage(atlas.atlas, level * deviceCell, 0, deviceCell, deviceCell, col * deviceCell, row * deviceCell, deviceCell, deviceCell);
       cells.push({ col, row, level });
     }
-    if (row % ROWS_PER_SLICE === ROWS_PER_SLICE - 1) await yieldToBrowser();
+    if (row % ROWS_PER_SLICE === ROWS_PER_SLICE - 1) await yieldToBrowser(win);
   }
   return { texture, cells, columns, rows: lines.length };
 }
@@ -245,7 +246,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
   async function layout() {
     building = true;
     layoutDirty = false;
-    ratio = window.devicePixelRatio || 1;
+    ratio = hostOf(canvas).win.devicePixelRatio || 1;
     const size = getSize();
     width = size.width;
     height = size.height;
@@ -263,8 +264,8 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     const gap = GAP_HALF_COLS * cell;
     const tipMiddleRow = (handsData.left_tip.row + handsData.right_tip.row) / 2;
     const originY = centerY - tipMiddleRow * cell;
-    const leftBuilt = await buildHandTexture(handsData.left, atlas);
-    const rightBuilt = await buildHandTexture(handsData.right, atlas);
+    const leftBuilt = await buildHandTexture(handsData.left, atlas, hostOf(canvas).win);
+    const rightBuilt = await buildHandTexture(handsData.right, atlas, hostOf(canvas).win);
     const leftOriginX = centerX - gap - handsData.left_tip.col * cell;
     const rightOriginX = centerX + gap - (handsData.right_tip.col - handsData.split_column) * cell;
     hands = {
@@ -272,7 +273,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
       right: { ...rightBuilt, originX: rightOriginX, originY, hiddenShift: width - rightOriginX + cell }
     };
     seedDust();
-    await yieldToBrowser();
+    await yieldToBrowser(hostOf(canvas).win);
     warmUpTextures();
     building = false;
   }
@@ -523,8 +524,8 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     fixedTime = time;
     canvas.hidden = false;
     seedEffects();
-    if (activeDocument.fonts && activeDocument.fonts.load) {
-      await Promise.race([activeDocument.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => window.setTimeout(resolve, 900))]);
+    if (hostOf(canvas).doc.fonts && hostOf(canvas).doc.fonts.load) {
+      await Promise.race([hostOf(canvas).doc.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => hostOf(canvas).win.setTimeout(resolve, 900))]);
     }
     await layout();
     if (disposed) return;
