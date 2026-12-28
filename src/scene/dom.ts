@@ -10,7 +10,7 @@ function make<K extends keyof HTMLElementTagNameMap>(
   attributes: Attributes = {},
   text?: string,
 ): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
+  const node = createEl(tag);
   if (className) node.className = className;
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
   if (text !== undefined) node.textContent = text;
@@ -72,7 +72,7 @@ export function createInterface(root: HTMLElement): InterfaceElements {
   root.replaceChildren();
 
   const stage = make("div", "bgx-stage");
-  const links = document.createElementNS(SVG_NS, "svg");
+  const links = activeDocument.createElementNS(SVG_NS, "svg");
   links.setAttribute("class", "bgx-links");
   links.setAttribute("aria-hidden", "true");
   const tags = make("div", "bgx-tags");
@@ -114,7 +114,6 @@ export function createInterface(root: HTMLElement): InterfaceElements {
   toolbar.append(qualityButton, labelsButton, introLabel, growButton);
 
   const layouts = make("nav", "bgx-layouts px-frame", { "aria-label": "Layout" });
-  layouts.style.setProperty("--tabs", "3");
   layouts.append(make("span", "thumb", { "aria-hidden": "true" }));
   const layoutButtons = LAYOUT_LABELS.map(([layout, label]) => {
     const button = make("button", "", { type: "button", "data-layout": layout, "aria-pressed": "false" });

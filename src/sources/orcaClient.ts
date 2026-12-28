@@ -67,11 +67,11 @@ export function createRunner(orcaPath: string, baseEnv: NodeJS.ProcessEnv = proc
       let size = 0;
       let failure: Error | null = null;
       let settled = false;
-      let killTimer: ReturnType<typeof setTimeout> | undefined;
+      let killTimer: number | undefined;
 
       const cleanup = (): void => {
-        clearTimeout(timeoutTimer);
-        if (killTimer) clearTimeout(killTimer);
+        window.clearTimeout(timeoutTimer);
+        if (killTimer) window.clearTimeout(killTimer);
         signal?.removeEventListener("abort", onAbort);
       };
       const settle = (action: () => void): void => {
@@ -84,10 +84,10 @@ export function createRunner(orcaPath: string, baseEnv: NodeJS.ProcessEnv = proc
         if (failure) return;
         failure = reason;
         child.kill("SIGTERM");
-        killTimer = setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS);
+        killTimer = window.setTimeout(() => child.kill("SIGKILL"), KILL_GRACE_MS);
       };
       const onAbort = (): void => terminate(new Error("aborted"));
-      const timeoutTimer = setTimeout(() => terminate(new Error("orca timed out")), COMMAND_TIMEOUT_MS);
+      const timeoutTimer = window.setTimeout(() => terminate(new Error("orca timed out")), COMMAND_TIMEOUT_MS);
 
       signal?.addEventListener("abort", onAbort, { once: true });
       child.stdout.on("data", (chunk: Buffer) => {

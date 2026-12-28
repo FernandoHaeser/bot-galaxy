@@ -1,4 +1,98 @@
-import handsData from '../../assets/intro-hands.json';
+import handsJson from '../../assets/intro-hands.json';
+
+interface TipPosition {
+  col: number;
+  row: number;
+}
+
+interface HandsData {
+  ramp: string;
+  split_column: number;
+  left_tip: TipPosition;
+  right_tip: TipPosition;
+  left: string[];
+  right: string[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function parseTip(value: unknown): TipPosition {
+  if (!isRecord(value) || typeof value.col !== 'number' || typeof value.row !== 'number') throw new Error('intro-hands.json has an invalid tip');
+  return { col: value.col, row: value.row };
+}
+
+function parseLines(value: unknown): string[] {
+  if (!Array.isArray(value) || value.some((line) => typeof line !== 'string')) throw new Error('intro-hands.json has invalid lines');
+  return value as string[];
+}
+
+function parseHandsData(value: unknown): HandsData {
+  if (!isRecord(value) || typeof value.ramp !== 'string' || typeof value.split_column !== 'number') throw new Error('intro-hands.json is invalid');
+  return {
+    ramp: value.ramp,
+    split_column: value.split_column,
+    left_tip: parseTip(value.left_tip),
+    right_tip: parseTip(value.right_tip),
+    left: parseLines(value.left),
+    right: parseLines(value.right)
+  };
+}
+
+const handsData = parseHandsData(handsJson);
+
+interface GlyphAtlas {
+  atlas: HTMLCanvasElement;
+  deviceCell: number;
+  noiseOffset: number;
+}
+
+interface HandCell {
+  col: number;
+  row: number;
+  level: number;
+}
+
+interface HandTexture {
+  texture: HTMLCanvasElement;
+  cells: HandCell[];
+  columns: number;
+  rows: number;
+}
+
+interface HandLayer extends HandTexture {
+  originX: number;
+  originY: number;
+  hiddenShift: number;
+}
+
+interface DustParticle extends HandCell {
+  delay: number;
+  vx: number;
+  vy: number;
+}
+
+interface Sparkle {
+  angle: number;
+  speed: number;
+  life: number;
+  size: number;
+  hot: boolean;
+}
+
+interface FlowParticle {
+  angle: number;
+  burst: number;
+  lag: number;
+  size: number;
+  tint: number;
+}
+
+interface Point2 {
+  x: number;
+  y: number;
+}
 
 const NOISE_GLYPHS = '01+-/\\#%&*=<>?';
 const INK_DIM = [128, 104, 72];
@@ -28,7 +122,7 @@ const SPARK_SIZE = 13;
 const SPARK_ARM = 6;
 const SPARK_DIAGONAL = 4;
 
-const yieldToBrowser = () => new Promise((resolve) => setTimeout(resolve, 0));
+const yieldToBrowser = () => new Promise((resolve) => window.setTimeout(resolve, 0));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const mixColor = (amount: number) =>
@@ -45,10 +139,10 @@ function createRandom(seed: number) {
   };
 }
 
-function buildGlyphAtlas(deviceCell: number) {
+function buildGlyphAtlas(deviceCell: number): GlyphAtlas {
   const rampGlyphs = [...handsData.ramp];
   const glyphs = [...rampGlyphs, ...NOISE_GLYPHS];
-  const atlas = document.createElement('canvas');
+  const atlas = createEl('canvas');
   atlas.width = glyphs.length * deviceCell;
   atlas.height = deviceCell;
   const context = atlas.getContext('2d') as CanvasRenderingContext2D;
@@ -63,14 +157,14 @@ function buildGlyphAtlas(deviceCell: number) {
   return { atlas, deviceCell, noiseOffset };
 }
 
-async function buildHandTexture(lines: any[], atlas: { atlas: any; deviceCell: any; noiseOffset?: number; }) {
+async function buildHandTexture(lines: string[], atlas: GlyphAtlas): Promise<HandTexture> {
   const deviceCell = atlas.deviceCell;
-  const columns = Math.max(...lines.map((line: string|any[]) => line.length));
-  const texture = document.createElement('canvas');
+  const columns = Math.max(...lines.map((line) => line.length));
+  const texture = createEl('canvas');
   texture.width = columns * deviceCell;
   texture.height = lines.length * deviceCell;
   const context = texture.getContext('2d') as CanvasRenderingContext2D;
-  const cells = [];
+  const cells: HandCell[] = [];
   for (let row = 0; row < lines.length; row++) {
     const line = lines[row];
     for (let col = 0; col < line.length; col++) {
@@ -85,7 +179,7 @@ async function buildHandTexture(lines: any[], atlas: { atlas: any; deviceCell: a
 }
 
 function buildSpark() {
-  const sprite = document.createElement('canvas');
+  const sprite = createEl('canvas');
   sprite.width = SPARK_SIZE;
   sprite.height = SPARK_SIZE;
   const context = sprite.getContext('2d') as CanvasRenderingContext2D;
@@ -130,15 +224,15 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
   const context = canvas.getContext('2d') as CanvasRenderingContext2D;
   const spark = buildSpark();
   const random = createRandom(1503);
-  let hands!: { left: any; right: any; };
-  let atlas!: { atlas: any; deviceCell: any; noiseOffset: any; };
+  let hands!: { left: HandLayer; right: HandLayer };
+  let atlas!: GlyphAtlas;
   let cell = 10;
   let width = 0;
   let height = 0;
   let ratio = 1;
-  let dust!: { left: any; right: any; };
-  let sparkles!: any[];
-  let flow!: any[];
+  let dust!: { left: DustParticle[]; right: DustParticle[] };
+  let sparkles!: Sparkle[];
+  let flow!: FlowParticle[];
   let clock = 0;
   let running = false;
   let ignited = false;
@@ -193,8 +287,8 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
   }
 
   function seedDust() {
-    const pick = (built: { cells: string|any[]; }) => {
-      const picks = [];
+    const pick = (built: HandTexture) => {
+      const picks: DustParticle[] = [];
       for (let count = 0; count < DUST_PER_HAND && built.cells.length; count++) {
         const source = built.cells[Math.floor(random() * built.cells.length)];
         picks.push({
@@ -238,7 +332,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     return Math.round(value * ratio) / ratio;
   }
 
-  function drawTexture(side: { originX: any; columns: number; texture: HTMLCanvasElement; originY: any; }, shiftX: number, alpha: number) {
+  function drawTexture(side: HandLayer, shiftX: number, alpha: number) {
     if (alpha <= 0.01) return;
     const x = snap(side.originX + shiftX);
     if (x > width || x + side.columns * cell < 0) return;
@@ -247,12 +341,12 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     context.globalAlpha = 1;
   }
 
-  function drawDust(side: { originX: number; originY: number; }, list: any[], elapsed: number, center: { x: number; }) {
+  function drawDust(side: HandLayer, list: DustParticle[], elapsed: number, center: Point2) {
     const dissolveClock = elapsed - INTRO_TIMES.ignite - INTRO_TIMES.dissolve;
     if (dissolveClock <= 0) return;
     const source = atlas.deviceCell;
     const maxLevel = handsData.ramp.length - 1;
-    list.forEach((particle: { delay: number; col: number; row: number; vx: number; vy: number; level: number; }, index: any) => {
+    list.forEach((particle, index) => {
       const progress = clamp01((dissolveClock - particle.delay) / 1.1);
       if (progress <= 0 || progress >= 1) return;
       let x = side.originX + particle.col * cell;
@@ -271,7 +365,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     context.globalAlpha = 1;
   }
 
-  function drawHands(elapsed: number, center: { x: number; y: number; }) {
+  function drawHands(elapsed: number, center: Point2) {
     const slide = easeInOut(clamp01((elapsed - INTRO_TIMES.slideStart) / (INTRO_TIMES.slideEnd - INTRO_TIMES.slideStart)));
     const arrival = clamp01((elapsed - INTRO_TIMES.reveal) / 0.5);
     const shaking = elapsed > INTRO_TIMES.charge - 0.3 && elapsed < INTRO_TIMES.ignite;
@@ -284,7 +378,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     drawDust(hands.right, dust.right, elapsed, center);
   }
 
-  function drawSparkSprite(anchor: { x: any; y: any; }, scale: number, alpha: number) {
+  function drawSparkSprite(anchor: Point2, scale: number, alpha: number) {
     const spriteWidth = spark.width * scale;
     const spriteHeight = spark.height * scale;
     context.globalAlpha = alpha;
@@ -303,7 +397,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     return Math.round(Math.max(3, Math.min(7, cell * 0.6)));
   }
 
-  function drawCharge(elapsed: number, anchor: { x: any; y: any; }) {
+  function drawCharge(elapsed: number, anchor: Point2) {
     if (elapsed < INTRO_TIMES.charge) return;
     const local = (elapsed - INTRO_TIMES.charge) / (INTRO_TIMES.ignite - INTRO_TIMES.charge);
     const blink = Math.floor(elapsed * 22) % 2 === 0 ? 1 : 0.45;
@@ -311,7 +405,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     if (local > 0.5) drawSquare(anchor.x - 1, anchor.y - 1, 2, '#fff3d1', blink);
   }
 
-  function drawBurst(elapsed: number, anchor: { x: any; y: any; }, center: { x: number; y: number; }) {
+  function drawBurst(elapsed: number, anchor: Point2, center: Point2) {
     const since = elapsed - INTRO_TIMES.ignite;
     if (since < 0) return;
     const flashAlpha = Math.max(0, 1 - since / 0.4);
@@ -340,7 +434,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
         context.restore();
       }
     }
-    sparkles.forEach((sparkle: { life: number; speed: number; angle: number; size: any; hot: any; }) => {
+    sparkles.forEach((sparkle) => {
       const age = since / sparkle.life;
       if (age >= 1 || age < 0) return;
       const distance = sparkle.speed * since * (1 - 0.4 * age);
@@ -349,7 +443,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
       const visible = Math.floor((since + sparkle.angle) * 16) % 3 !== 0;
       if (visible) drawSquare(x, y, sparkle.size, sparkle.hot ? '#fff3d1' : '#ff9a2e', 1 - age);
     });
-    flow.forEach((particle: { lag: number; angle: number; burst: number; tint: number; size: any; }) => {
+    flow.forEach((particle) => {
       const local = since - particle.lag;
       if (local < 0 || local > 1.9) return;
       const burstPhase = clamp01(local / 0.35);
@@ -367,7 +461,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     return { x: width / 2, y: height / 2 };
   }
 
-  function paint(elapsed: number, flowTarget: any) {
+  function paint(elapsed: number, flowTarget: Point2 | null | undefined) {
     const anchor = screenCenter();
     context.clearRect(0, 0, width, height);
     const backdrop = elapsed < INTRO_TIMES.ignite + 0.15 ? 1 : 1 - clamp01((elapsed - INTRO_TIMES.ignite - 0.15) / INTRO_TIMES.backdropFade);
@@ -417,7 +511,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     canvas.hidden = true;
   }
 
-  function handleKey(event: { key: string; preventDefault: () => void; stopPropagation: () => void; }) {
+  function handleKey(event: KeyboardEvent) {
     if (event.key === 'Tab') return;
     event.preventDefault();
     event.stopPropagation();
@@ -429,8 +523,8 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     fixedTime = time;
     canvas.hidden = false;
     seedEffects();
-    if (document.fonts && document.fonts.load) {
-      await Promise.race([document.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => setTimeout(resolve, 900))]);
+    if (activeDocument.fonts && activeDocument.fonts.load) {
+      await Promise.race([activeDocument.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => window.setTimeout(resolve, 900))]);
     }
     await layout();
     if (disposed) return;
@@ -441,7 +535,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     ignited = false;
   }
 
-  function update(deltaSeconds: number, flowTarget: any) {
+  function update(deltaSeconds: number, flowTarget?: Point2 | null) {
     if (!running || finished) return;
     if (layoutDirty && !building) void layout();
     if (building || !hands) return;

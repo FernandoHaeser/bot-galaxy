@@ -11,20 +11,11 @@ export default class BotGalaxyPlugin extends Plugin {
     this.settings = normalizeSettings(await this.loadData());
     this.registerView(VIEW_TYPE, (leaf) => new GalaxyView(leaf, () => this.settings, (change) => void this.persistFromView(change)));
     this.addRibbonIcon("orbit", "Open Bot Galaxy", () => void this.openView());
-    this.addCommand({ id: "open-bot-galaxy", name: "Open Bot Galaxy", callback: () => void this.openView() });
-    this.addCommand({
-      id: "log-diagnostics",
-      name: "Log diagnostics to the console",
-      callback: () =>
-        void this.withView((view) => {
-          console.log("[bot-galaxy] diagnostics", view.diagnostics());
-        }),
-    });
+    this.addCommand({ id: "open-view", name: "Open view", callback: () => void this.openView() });
     this.addSettingTab(new BotGalaxySettingTab(this.app, this));
   }
 
   onunload(): void {
-    this.app.workspace.detachLeavesOfType(VIEW_TYPE);
     unregisterFonts();
   }
 
@@ -48,10 +39,5 @@ export default class BotGalaxyPlugin extends Plugin {
     if (!existing) await leaf.setViewState({ type: VIEW_TYPE, active: true });
     await this.app.workspace.revealLeaf(leaf);
     return leaf.view instanceof GalaxyView ? leaf.view : null;
-  }
-
-  private async withView(action: (view: GalaxyView) => void | Promise<void>): Promise<void> {
-    const view = await this.openView();
-    if (view) await action(view);
   }
 }

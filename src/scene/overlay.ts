@@ -48,7 +48,7 @@ interface Typer {
   untyped: HTMLElement;
   text: string;
   count: number;
-  timer: ReturnType<typeof setTimeout> | ReturnType<typeof setInterval> | 0;
+  timer: number;
 }
 
 interface Box extends Rect {
@@ -64,7 +64,7 @@ interface Box extends Rect {
   side?: number;
   hold?: number;
   anchor?: Anchor;
-  levelTimer?: ReturnType<typeof setTimeout>;
+  levelTimer?: number;
 }
 
 interface ReplayVisibility {
@@ -109,7 +109,7 @@ export interface OverlayOptions {
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
+  const node = createEl(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
@@ -287,11 +287,11 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
   }
   if (idleBots.length) agoraList.appendChild(buildIdleLine(activeBots.length + overflow.length));
   agoraSummary.textContent = `${activeBots.length + overflow.length} de ${bots.length + overflow.length + omittedBots} ativos`;
-  const refreshTimer = setInterval(() => elapsedLabels.forEach((refresh) => refresh()), REFRESH_MS);
+  const refreshTimer = window.setInterval(() => elapsedLabels.forEach((refresh) => refresh()), REFRESH_MS);
 
   const boxes: Box[] = [];
   const makeLine = (): SVGLineElement => {
-    const line = document.createElementNS(SVG_NS, 'line');
+    const line = activeDocument.createElementNS(SVG_NS, 'line');
     links.appendChild(line);
     return line;
   };
@@ -315,7 +315,7 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
     callout.style.setProperty('--delay', `${bot * 90}ms`);
     callout.title = node.title;
     const kind = element('span', 'callout-kind');
-    const kindText = document.createTextNode('');
+    const kindText = activeDocument.createTextNode('');
     kind.append(element('span', 'blink-dot'), kindText);
     const refresh = () => {
       kindText.textContent = `${node.kind === 'worker' ? 'worker rodando' : 'em andamento'} ${elapsedSince(node)}`;
@@ -409,8 +409,8 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
       box.h = box.el.offsetHeight;
     });
   }
-  requestAnimationFrame(measure);
-  if (document.fonts && document.fonts.ready) void document.fonts.ready.then(measure);
+  window.requestAnimationFrame(measure);
+  if (activeDocument.fonts) void activeDocument.fonts.ready.then(measure);
 
   function renderTyper(typer: Typer): void {
     typer.typed.textContent = typer.text.slice(0, typer.count);
@@ -419,7 +419,7 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
 
   function stopTyping(box: Box): void {
     const typer = box.typer as Typer;
-    clearInterval(typer.timer);
+    window.clearInterval(typer.timer);
     typer.timer = 0;
     typer.count = typer.text.length;
     renderTyper(typer);
@@ -428,7 +428,7 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
 
   function startTyping(box: Box): void {
     const typer = box.typer as Typer;
-    clearInterval(typer.timer);
+    window.clearInterval(typer.timer);
     if (!motionAllowed()) {
       stopTyping(box);
       return;
@@ -436,8 +436,8 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
     typer.count = 0;
     renderTyper(typer);
     box.el.classList.remove('is-typed');
-    typer.timer = setTimeout(() => {
-      typer.timer = setInterval(() => {
+    typer.timer = window.setTimeout(() => {
+      typer.timer = window.setInterval(() => {
         typer.count++;
         renderTyper(typer);
         if (typer.count >= typer.text.length) stopTyping(box);
@@ -455,8 +455,8 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
     box.el.classList.remove('is-levelup');
     void box.el.offsetWidth;
     box.el.classList.add('is-levelup');
-    clearTimeout(box.levelTimer);
-    box.levelTimer = setTimeout(() => box.el.classList.remove('is-levelup'), LEVEL_UP_MS);
+    window.clearTimeout(box.levelTimer);
+    box.levelTimer = window.setTimeout(() => box.el.classList.remove('is-levelup'), LEVEL_UP_MS);
   }
 
   function hiddenByReplay(box: Box): boolean {
@@ -475,8 +475,8 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
     if (box.typer) {
       if (shown) startTyping(box);
       else {
-        clearInterval(box.typer.timer);
-        clearTimeout(box.typer.timer);
+        window.clearInterval(box.typer.timer);
+        window.clearTimeout(box.typer.timer);
       }
     }
   }
@@ -740,7 +740,7 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
       box.line.setAttribute('y2', nearY.toFixed(1));
     });
 
-    const spotAllowed = minimal && !replayState && cardNode < 0 && !document.hidden;
+    const spotAllowed = minimal && !replayState && cardNode < 0 && !activeDocument.hidden;
     pollRowHover(now);
     layoutSpot({ now, animated, blend, elapsed, canRun: spotAllowed, stars, bounds, free, screenObstacles });
     layoutRings(minimal && !replayState, stars);
@@ -791,13 +791,13 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
   }
 
   function dispose() {
-    clearInterval(refreshTimer);
+    window.clearInterval(refreshTimer);
     boxes.forEach((box) => {
       if (box.typer) {
-        clearInterval(box.typer.timer);
-        clearTimeout(box.typer.timer);
+        window.clearInterval(box.typer.timer);
+        window.clearTimeout(box.typer.timer);
       }
-      clearTimeout(box.levelTimer);
+      window.clearTimeout(box.levelTimer);
     });
     cardClose.removeEventListener('click', onCardClose);
     closeCard();

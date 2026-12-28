@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadBrainMesh } from './brainMesh';
+import { loadBrainMesh, type BrainMesh } from './brainMesh';
 
 export const FIELD_MIN = [-1.5, -1.5, -1.9];
 export const FIELD_MAX = [1.5, 1.1, 1.9];
@@ -120,7 +120,7 @@ function boxBlur(source: Float32Array, width: number, height: number, depth: num
   return from === source ? source.slice() : from;
 }
 
-function distanceTransform1d(values: { [x: string]: any; }, count: number, stride: number, base: number, scratchBuffers: { v: any; z: any; f: any; }) {
+function distanceTransform1d(values: Float64Array, count: number, stride: number, base: number, scratchBuffers: { v: Int32Array; z: Float64Array; f: Float64Array }) {
   const { v, z, f } = scratchBuffers;
   let k = 0;
   v[0] = 0;
@@ -156,7 +156,7 @@ function squaredDistanceTransform(values: Float64Array<ArrayBuffer>, width: numb
   for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) distanceTransform1d(values, depth, width * height, j * width + i, buffers);
 }
 
-function voxelizeMesh(mesh: { positions: any; indices: any; }, width: number, height: number, depth: number) {
+function voxelizeMesh(mesh: BrainMesh, width: number, height: number, depth: number) {
   const total = width * height * depth;
   const band = BAND_VOXELS * VOXEL;
   const bandSquared = band * band;
@@ -225,7 +225,7 @@ function voxelizeMesh(mesh: { positions: any; indices: any; }, width: number, he
   return { best, sign, owner, bandSquared };
 }
 
-function transferCurvature(mesh: { positions: any; indices: any; curvature: any; }, best: number[]|Float32Array<ArrayBuffer>, owner: any[]|Int32Array<ArrayBuffer>, bandSquared: number, width: number, height: number, depth: number) {
+function transferCurvature(mesh: BrainMesh, best: Float32Array, owner: Int32Array, bandSquared: number, width: number, height: number, depth: number) {
   const { positions, indices, curvature } = mesh;
   const volume = new Float32Array(width * height * depth);
   for (let k = 0; k < depth; k++) {
@@ -308,7 +308,7 @@ function floodOutside(inBand: Uint8Array<ArrayBuffer>, width: number, height: nu
   return outside;
 }
 
-function buildSignedDistance(mesh: { positions: Float32Array<ArrayBuffer|SharedArrayBuffer>; indices: Uint32Array<ArrayBuffer>|Uint16Array<ArrayBuffer>; curvature: Float32Array<ArrayBuffer>; }, width: number, height: number, depth: number) {
+function buildSignedDistance(mesh: BrainMesh, width: number, height: number, depth: number) {
   const total = width * height * depth;
   const { best, sign, owner, bandSquared } = voxelizeMesh(mesh, width, height, depth);
   const surfaceCurvature = transferCurvature(mesh, best, owner, bandSquared, width, height, depth);
@@ -358,7 +358,7 @@ export function createField() {
   const index = (i: number, j: number, k: number) =>
     Math.min(Math.max(i, 0), width - 1) + Math.min(Math.max(j, 0), height - 1) * width + Math.min(Math.max(k, 0), depth - 1) * width * height;
 
-  const half = THREE.DataUtils.toHalfFloat;
+  const half = (value: number): number => THREE.DataUtils.toHalfFloat(value);
   const fieldData = new Uint16Array(total * 4);
   const ridgeData = new Uint16Array(total);
   let cursor = 0;
@@ -420,8 +420,8 @@ export function createField() {
     return y0 * (1 - fz) + y1 * fz;
   };
 
-  const sdfAt = (x: any, y: any, z: any) => sample(sdf, x, y, z);
-  const ridgeAt = (x: any, y: any, z: any) => sample(ridge, x, y, z);
+  const sdfAt = (x: number, y: number, z: number) => sample(sdf, x, y, z);
+  const ridgeAt = (x: number, y: number, z: number) => sample(ridge, x, y, z);
   const normalAt = (x: number, y: number, z: number) => {
     const e = 0.03;
     const nx = sample(coarse, x + e, y, z) - sample(coarse, x - e, y, z);

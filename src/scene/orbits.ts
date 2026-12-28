@@ -70,7 +70,7 @@ export function localOmega(moon: boolean, radius: number): number {
   return moon ? 0.55 / (0.3 + radius) : 0.05 / (0.12 + radius);
 }
 
-export function freePosition(params: Vec4 | number[], spin: number): Vec3 {
+export function freePosition(params: Vec4, spin: number): Vec3 {
   if (params[3] > -1.5) return [params[0], params[1], params[2]];
   const radius = Math.hypot(params[0], params[2]);
   const angle = (0.1 / (0.3 + radius * 0.8)) * spin;
@@ -106,7 +106,7 @@ export interface OrbitModel {
   armPoint: (bot: number, radius: number, lift?: number) => Vec3;
   planetCenter: (bot: number, spin: number) => Vec3;
   boundPosition: (bot: number, radius: number, angle0: number, height: number, omega: number, spin: number) => Vec3;
-  itemSystemPosition: (params: Vec4 | number[], moon: boolean, spin: number) => Vec3;
+  itemSystemPosition: (params: Vec4, moon: boolean, spin: number) => Vec3;
   createRingParameters: (bot: number, order: number, total: number, jitter: number[]) => Vec4;
   createMoonParameters: (bot: number, index: number) => Vec4;
   orbitLinePoints: (bot: number, segments: number) => Vec3[];
@@ -153,7 +153,7 @@ export function createOrbitModel(botCount: number, counts: number[]): OrbitModel
     return [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
   };
 
-  const itemSystemPosition = (params: Vec4 | number[], moon: boolean, spin: number): Vec3 =>
+  const itemSystemPosition = (params: Vec4, moon: boolean, spin: number): Vec3 =>
     boundPosition(params[3], params[0], params[1], params[2], localOmega(moon, params[0]), spin);
 
   const createRingParameters = (bot: number, order: number, total: number, jitter: number[]): Vec4 => {

@@ -1,3 +1,4 @@
+import "../tests/support/obsidianShim";
 import { loadGalaxy } from "../src/data/loadGalaxy";
 import { buildSceneInput } from "../src/model/sceneInput";
 import { createInterface, type InterfaceElements } from "../src/scene/dom";

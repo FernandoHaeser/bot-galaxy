@@ -26,7 +26,7 @@ export function isLiveNode(node: SceneNode): boolean {
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
+  const node = createEl(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
@@ -75,8 +75,8 @@ export function renderCard(elements: CardElements, nodes: SceneNode[], bots: Sce
   if (node.url) lines.push(node.url);
   elements.cardLink.replaceChildren();
   lines.forEach((line, position) => {
-    if (position > 0) elements.cardLink.append(document.createElement("br"));
-    elements.cardLink.append(document.createTextNode(line));
+    if (position > 0) elements.cardLink.append(createEl("br"));
+    elements.cardLink.append(activeDocument.createTextNode(line));
   });
   elements.card.style.setProperty("--bot-color", bots[node.bot].color);
   elements.card.hidden = false;

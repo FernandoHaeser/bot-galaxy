@@ -167,16 +167,16 @@ async function runLoad(deps: LoadDeps, limit: Limiter, controller: AbortControll
     });
   const state: LoadState = { cliBots: null, slots: new Map(), anySuccess: false, locals: null, filesByFolder: new Map() };
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
   let onAbort: (() => void) | undefined;
   const stop = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, deadlineMs);
+    timer = window.setTimeout(resolve, deadlineMs);
     onAbort = resolve;
     signal.addEventListener("abort", onAbort, { once: true });
   });
   const work = Promise.all([fetchLive(limited, state), discoverLocals(deps, state, signal)]);
   await Promise.race([work, stop]);
-  if (timer) clearTimeout(timer);
+  if (timer) window.clearTimeout(timer);
   if (onAbort) signal.removeEventListener("abort", onAbort);
   controller.abort();
 

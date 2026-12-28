@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import type { Field } from './field';
 import type { SceneModel } from './model';
-import type { SceneLink, SceneNode, Vec3 } from './types';
+import type { SceneBot, SceneLink, SceneNode, Vec3 } from './types';
 
 const NEUTRAL_SHARE = 0.05;
 const FOLD_SHARE = 0.1;
@@ -11,7 +12,7 @@ function attribute(array: THREE.TypedArray, size: number) {
   return new THREE.BufferAttribute(array, size);
 }
 
-function pickBot(weights: string|any[], random: () => any) {
+function pickBot(weights: ArrayLike<number>, random: () => number) {
   let cursor = random();
   for (let index = 0; index < weights.length; index++) {
     cursor -= weights[index];
@@ -20,7 +21,7 @@ function pickBot(weights: string|any[], random: () => any) {
   return weights.length - 1;
 }
 
-export function buildParticleGeometry(model: SceneModel, field: { dims?: number[]; size?: number[]; fieldTexture?: THREE.Data3DTexture; ridgeTexture?: THREE.Data3DTexture; dispose?: () => void; sdfAt: any; ridgeAt: any; normalAt?: (x: number,y: number,z: number) => number[]; createVoxelSampler: any; }, count: number, random: { (): number; (): number; }) {
+export function buildParticleGeometry(model: SceneModel, field: Field, count: number, random: () => number) {
   const { regions, layout } = model;
   const sampleBrain = field.createVoxelSampler((sdf: number, ridge: number) => {
     const shell = Math.exp(-(((sdf + 0.012) / 0.026) ** 2)) * (0.03 + 0.97 * ridge * ridge * ridge);
@@ -235,18 +236,18 @@ export function buildFilamentGeometry(model: SceneModel, nodes: SceneNode[], lin
   return geometry;
 }
 
-export function buildGemGeometry(model: SceneModel, field: { dims?: number[]; size?: number[]; fieldTexture?: THREE.Data3DTexture; ridgeTexture?: THREE.Data3DTexture; dispose?: () => void; sdfAt?: (x: any,y: any,z: any) => number; ridgeAt?: (x: any,y: any,z: any) => number; normalAt?: (x: number,y: number,z: number) => number[]; createVoxelSampler: any; }, random: () => number) {
+export function buildGemGeometry(model: SceneModel, field: Field, random: () => number) {
   const bots = model.bots;
   const sampleShell = field.createVoxelSampler((sdf: number) => Math.exp(-(((sdf + 0.04) / 0.05) ** 2)));
   const position = new Float32Array(bots.length * 3);
   const galaxy = new Float32Array(bots.length * 3);
   const gem = new Float32Array(bots.length * 2);
-  const pool: any[] = [];
+  const pool: Vec3[] = [];
   for (let index = 0; index < 30000; index++) {
     const point = sampleShell(random);
     if (point[0] > -0.05) pool.push(point);
   }
-  bots.forEach((bot: any, botIndex: number) => {
+  bots.forEach((_bot: SceneBot, botIndex: number) => {
     const center = model.regions.anchors[botIndex];
     let best = pool[0];
     let bestGap = Infinity;
@@ -267,20 +268,20 @@ export function buildGemGeometry(model: SceneModel, field: { dims?: number[]; si
   geometry.setAttribute('aGalaxy', attribute(galaxy, 3));
   geometry.setAttribute('aGem', attribute(gem, 2));
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 8);
-  const anchors = bots.map((bot: any, botIndex: number) => ({
+  const anchors = bots.map((_bot: SceneBot, botIndex: number) => ({
     position: [position[botIndex * 3], position[botIndex * 3 + 1], position[botIndex * 3 + 2]] as Vec3,
     galaxy: model.layout.galaxyGemPoint(botIndex)
   }));
   return { geometry, anchors };
 }
 
-export function buildTrailGeometry(nodes: any[], trailLength: number) {
-  const moons = nodes.map((node: any, index: any) => ({ node, index })).filter(({ node }) => node.moon);
+export function buildTrailGeometry(nodes: SceneNode[], trailLength: number) {
+  const moons = nodes.map((node, index) => ({ node, index })).filter(({ node }) => node.moon);
   const count = moons.length * trailLength;
   const position = new Float32Array(count * 3);
   const system = new Float32Array(count * 4);
   const trail = new Float32Array(count * 2);
-  moons.forEach(({ node }: any, moonIndex: number) => {
+  moons.forEach(({ node }, moonIndex: number) => {
     for (let step = 0; step < trailLength; step++) {
       const vertex = moonIndex * trailLength + step;
       position.set(node.position, vertex * 3);

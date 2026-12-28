@@ -35,7 +35,6 @@ export class GalaxyView extends ItemView {
   private pollTimer: number | null = null;
   private visible = false;
   private closed = true;
-  private pollCount = 0;
   private appliedSignature = "";
   private lastData: GalaxyData | null = null;
 
@@ -98,7 +97,7 @@ export class GalaxyView extends ItemView {
 
     this.appliedSignature = loaderSignature(this.getSettings());
     this.rebuildLoader();
-    this.registerDomEvent(document, "visibilitychange", () => this.evaluateVisibility());
+    this.registerDomEvent(activeDocument, "visibilitychange", () => this.evaluateVisibility());
     this.registerDomEvent(window, "focus", () => this.evaluateVisibility());
     this.registerDomEvent(window, "blur", () => this.evaluateVisibility());
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.evaluateVisibility()));
@@ -160,7 +159,7 @@ export class GalaxyView extends ItemView {
 
   private evaluateVisibility(): void {
     if (this.closed) return;
-    this.setVisible(isViewActive({ shown: this.containerEl.isShown(), documentHidden: document.hidden, windowFocused: document.hasFocus() }));
+    this.setVisible(isViewActive({ shown: this.containerEl.isShown(), documentHidden: activeDocument.hidden, windowFocused: activeDocument.hasFocus() }));
   }
 
   private setVisible(next: boolean): void {
@@ -189,7 +188,6 @@ export class GalaxyView extends ItemView {
 
   private async refresh(): Promise<void> {
     if (this.closed || !this.visible || !this.loader) return;
-    this.pollCount += 1;
     const data = await this.loader.load();
     if (data === null || this.closed) return;
     this.applyData(data);
@@ -206,17 +204,5 @@ export class GalaxyView extends ItemView {
     elements.status.hidden = data.liveAvailable;
     elements.status.textContent = data.liveAvailable ? "" : LIVE_UNAVAILABLE_MESSAGE;
     scene.setData(input);
-  }
-
-  diagnostics(): Record<string, unknown> {
-    return {
-      visible: this.visible,
-      closed: this.closed,
-      pollTimerActive: this.pollTimer !== null,
-      pollCount: this.pollCount,
-      bots: this.lastData?.bots.length ?? 0,
-      points: this.lastData?.points.length ?? 0,
-      scene: this.scene?.stats() ?? null,
-    };
   }
 }

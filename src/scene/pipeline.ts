@@ -33,15 +33,26 @@ export function createPipeline({ renderer, scene, camera, time, strength, thresh
   quad.frustumCulled = false;
   quadScene.add(quad);
 
+  const downUniforms = {
+    tSource: { value: null as THREE.Texture | null },
+    uTexel: { value: new THREE.Vector2() },
+    uThreshold: { value: threshold },
+    uPrefilter: { value: 0 }
+  };
+  const upUniforms = {
+    tSource: { value: null as THREE.Texture | null },
+    uTexel: { value: new THREE.Vector2() },
+    uWeight: { value: 1 }
+  };
   const downMaterial = new THREE.ShaderMaterial({
-    uniforms: { tSource: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: threshold }, uPrefilter: { value: 0 } },
+    uniforms: downUniforms,
     vertexShader: BLOOM_VERTEX,
     fragmentShader: BLOOM_DOWN_FRAGMENT,
     depthTest: false,
     depthWrite: false
   });
   const upMaterial = new THREE.ShaderMaterial({
-    uniforms: { tSource: { value: null }, uTexel: { value: new THREE.Vector2() }, uWeight: { value: 1 } },
+    uniforms: upUniforms,
     vertexShader: BLOOM_VERTEX,
     fragmentShader: BLOOM_UP_FRAGMENT,
     depthTest: false,
@@ -95,19 +106,19 @@ export function createPipeline({ renderer, scene, camera, time, strength, thresh
     renderer.render(scene, camera);
 
     if (bloomEnabled) {
-      downMaterial.uniforms.uPrefilter.value = 1;
-      downMaterial.uniforms.tSource.value = sceneTarget.texture;
-      downMaterial.uniforms.uTexel.value.set(1 / sceneTarget.width, 1 / sceneTarget.height);
+      downUniforms.uPrefilter.value = 1;
+      downUniforms.tSource.value = sceneTarget.texture;
+      downUniforms.uTexel.value.set(1 / sceneTarget.width, 1 / sceneTarget.height);
       draw(downMaterial, levels[0]);
-      downMaterial.uniforms.uPrefilter.value = 0;
+      downUniforms.uPrefilter.value = 0;
       for (let index = 1; index < activeLevels; index++) {
-        downMaterial.uniforms.tSource.value = levels[index - 1].texture;
-        downMaterial.uniforms.uTexel.value.set(1 / levels[index - 1].width, 1 / levels[index - 1].height);
+        downUniforms.tSource.value = levels[index - 1].texture;
+        downUniforms.uTexel.value.set(1 / levels[index - 1].width, 1 / levels[index - 1].height);
         draw(downMaterial, levels[index]);
       }
       for (let index = activeLevels - 1; index > 0; index--) {
-        upMaterial.uniforms.tSource.value = levels[index].texture;
-        upMaterial.uniforms.uTexel.value.set(1 / levels[index].width, 1 / levels[index].height);
+        upUniforms.tSource.value = levels[index].texture;
+        upUniforms.uTexel.value.set(1 / levels[index].width, 1 / levels[index].height);
         draw(upMaterial, levels[index - 1]);
       }
     }
@@ -141,7 +152,7 @@ export function createPipeline({ renderer, scene, camera, time, strength, thresh
     setBloomEnabled(value: boolean) {
       bloomEnabled = value;
     },
-    setStrength(value: any) {
+    setStrength(value: number) {
       strength = value;
     },
     dispose() {

@@ -15,12 +15,12 @@ export async function registerFonts(): Promise<void> {
   if (registered.length) return;
   const faces = FONT_SOURCES.map(([family, source]) => new FontFace(family, `url(${source})`, { weight: "400", style: "normal" }));
   await Promise.all(faces.map((face) => face.load()));
-  faces.forEach((face) => document.fonts.add(face));
+  faces.forEach((face) => activeDocument.fonts.add(face));
   registered = faces;
 }
 
 export function unregisterFonts(): void {
-  registered.forEach((face) => document.fonts.delete(face));
+  registered.forEach((face) => activeDocument.fonts.delete(face));
   registered = [];
 }
 

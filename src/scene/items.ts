@@ -1,4 +1,3 @@
-import { Data3DTexture } from 'three';
 import type { Field } from './field';
 import type { SceneModel } from './model';
 import { GALAXY } from './orbits';

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { createField, FIELD_MIN } from "./field";
-import { createNoiseVolume } from "./noiseVolume";
 import { buildWorld } from "./items";
 import {
   buildParticleGeometry,
@@ -312,7 +311,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     initialLevel: settings.quality === "low" || settings.quality === "medium" ? settings.quality : "high",
     apply: (next: typeof PRESETS.high) => applyPreset(next),
     onChange: (mode: string, level: string) => {
-      elements.qualityLabel.textContent = mode === "auto" ? `auto · ${QUALITY_LABELS[level as keyof typeof QUALITY_LABELS]}` : QUALITY_LABELS[mode as keyof typeof QUALITY_LABELS];
+      elements.qualityLabel.textContent = mode === "auto" ? `auto · ${QUALITY_LABELS[level]}` : QUALITY_LABELS[mode];
     },
   });
 
@@ -327,15 +326,15 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   }
 
   function shouldRun(): boolean {
-    if (disposed || !visible || !readyToRender || document.hidden) return false;
-    return document.hasFocus();
+    if (disposed || !visible || !readyToRender || activeDocument.hidden) return false;
+    return activeDocument.hasFocus();
   }
 
   function wake(): void {
     if (running || !shouldRun()) return;
     running = true;
     lastTime = performance.now();
-    frameHandle = requestAnimationFrame(frame);
+    frameHandle = window.requestAnimationFrame(frame);
   }
 
   function nodeWorld(index: number, out = new THREE.Vector3()): THREE.Vector3 {
@@ -1125,7 +1124,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     }
     const interval = frameInterval(timeMs);
     if (interval > 0 && timeMs - lastTime < interval - 2) {
-      frameHandle = requestAnimationFrame(frame);
+      frameHandle = window.requestAnimationFrame(frame);
       return;
     }
     const delta = Math.max(0, Math.min((timeMs - lastTime) / 1000, 0.1));
@@ -1206,7 +1205,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     updateLabels();
     if (intro && intro.active) intro.update(delta, screenOf(fit.center));
 
-    frameHandle = requestAnimationFrame(frame);
+    frameHandle = window.requestAnimationFrame(frame);
   }
 
   function begin(input: SceneInput): void {
@@ -1334,7 +1333,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     if (disposed) return;
     disposed = true;
     running = false;
-    cancelAnimationFrame(frameHandle);
+    window.cancelAnimationFrame(frameHandle);
     cleanups.forEach((cleanup) => cleanup());
     cleanups.length = 0;
     if (intro) intro.dispose();
@@ -1353,7 +1352,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   }
 
   listen(elements.qualityButton, "click", () => {
-    const next = quality.cycle() as QualityMode;
+    const next = quality.cycle();
     settings.quality = next;
     onSettingsChange({ quality: next });
   });
@@ -1461,8 +1460,8 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   window.addEventListener("focus", onWindowFocus);
   cleanups.push(() => window.removeEventListener("focus", onWindowFocus));
   const onVisibility = (): void => wake();
-  document.addEventListener("visibilitychange", onVisibility);
-  cleanups.push(() => document.removeEventListener("visibilitychange", onVisibility));
+  activeDocument.addEventListener("visibilitychange", onVisibility);
+  cleanups.push(() => activeDocument.removeEventListener("visibilitychange", onVisibility));
 
   quality.setMode(isStill && settings.quality === "auto" ? "high" : QUALITY_MODES.includes(settings.quality) ? settings.quality : "auto");
   state.layout = settings.layout;
