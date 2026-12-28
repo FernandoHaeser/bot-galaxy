@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "result": {
+    "items": [
+      {
+        "number": 1,
+        "title": "Synthetic closed task",
+        "doneMeans": "Another synthetic criterion",
+        "status": "done",
+        "createdAt": 1780000000000,
+        "closedAt": 1785000000000,
+        "links": []
+      },
+      {
+        "number": 3,
+        "title": "Synthetic canceled task",
+        "doneMeans": "",
+        "status": "canceled",
+        "createdAt": 1770000000000,
+        "closedAt": 1771000000000,
+        "links": ["https://example.test/direct-link", "not a url"]
+      }
+    ]
+  }
+}

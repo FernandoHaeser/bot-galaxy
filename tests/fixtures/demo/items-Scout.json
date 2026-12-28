@@ -1,0 +1,32 @@
+{
+ "ok": true,
+ "result": {
+  "botName": "Scout",
+  "items": [
+   {
+    "number": 43,
+    "title": "Compare three charting libraries",
+    "doneMeans": "Compare three charting libraries: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1793484001234,
+    "closedAt": 1793520001234
+   },
+   {
+    "number": 44,
+    "title": "Find examples of onboarding flows",
+    "doneMeans": "Find examples of onboarding flows: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1795053601234,
+    "closedAt": 1795129201234
+   },
+   {
+    "number": 45,
+    "title": "Summarize the new platform guidelines",
+    "doneMeans": "Summarize the new platform guidelines: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1796652001234,
+    "closedAt": 1796688001234
+   }
+  ]
+ }
+}

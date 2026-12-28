@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "result": {
+    "items": [
+      { "id": "w1", "title": "Synthetic running worker", "state": "working", "startedAt": 1791000000000, "pr": null },
+      {
+        "id": "w2",
+        "title": "Synthetic finished worker",
+        "state": "completed",
+        "startedAt": 1790500000000,
+        "pr": { "number": 9, "url": "https://example.test/owner/repo/pull/9", "state": "open", "checks": "pass" }
+      },
+      { "id": "w3", "title": "Synthetic stopped worker", "state": "stopped", "startedAt": 1790400000000 }
+    ]
+  }
+}

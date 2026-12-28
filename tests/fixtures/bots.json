@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "result": {
+    "bots": [
+      { "name": "Alpha", "specialty": "Synthetic bot that plans things." },
+      { "name": "Beta", "specialty": "Synthetic bot that reviews things." }
+    ]
+  }
+}

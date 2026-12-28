@@ -1,0 +1,62 @@
+{
+ "ok": true,
+ "result": {
+  "botName": "Builder",
+  "items": [
+   {
+    "id": "00000000-0000-4000-8000-002771073449",
+    "title": "Implement the settings screen",
+    "state": "completed",
+    "startedAt": 1798304400000
+   },
+   {
+    "id": "00000000-0000-4000-8000-001151211090",
+    "title": "Fix the validation on the login form",
+    "state": "completed",
+    "startedAt": 1798131600000
+   },
+   {
+    "id": "00000000-0000-4000-8000-000307078956",
+    "title": "Add pull to refresh on the feed",
+    "state": "completed",
+    "startedAt": 1797958800000
+   },
+   {
+    "id": "00000000-0000-4000-8000-000153539297",
+    "title": "Handle empty states in the list",
+    "state": "completed",
+    "startedAt": 1797786000000
+   },
+   {
+    "id": "00000000-0000-4000-8000-000544194084",
+    "title": "Refactor the image cache",
+    "state": "completed",
+    "startedAt": 1797613200000
+   },
+   {
+    "id": "00000000-0000-4000-8000-002409277965",
+    "title": "Wire the profile screen to the API",
+    "state": "completed",
+    "startedAt": 1797440400000
+   },
+   {
+    "id": "00000000-0000-4000-8000-004231637173",
+    "title": "Fix the layout on small screens",
+    "state": "completed",
+    "startedAt": 1797267600000
+   },
+   {
+    "id": "00000000-0000-4000-8000-002968584820",
+    "title": "Add unit tests for the cache",
+    "state": "completed",
+    "startedAt": 1797094800000
+   },
+   {
+    "id": "00000000-0000-4000-8000-002757377496",
+    "title": "Polish the loading skeletons",
+    "state": "completed",
+    "startedAt": 1796922000000
+   }
+  ]
+ }
+}

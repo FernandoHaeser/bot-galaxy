@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Galaxy - Cérebro</title>
+<style>
+:root {
+  --ink: #dbe3ff;
+  --muted: rgba(219, 227, 255, 0.52);
+  --glass: rgba(7, 9, 20, 0.74);
+  --edge: rgba(160, 180, 255, 0.14);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "New York", Georgia, serif;
+  --sans: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #04050b; color: var(--ink); font-family: var(--sans); overflow: hidden; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#stage canvas.is-dragging { cursor: grabbing; }
+#stage canvas.is-over-item { cursor: pointer; }
+.vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 65% at 50% 48%, transparent 40%, rgba(2, 3, 8, 0.82) 100%); }
+#legend { position: fixed; top: 26px; left: 28px; margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.legend-row { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 10px; min-width: 164px; padding: 5px 10px 5px 4px; border-radius: 8px; font-size: 13px; color: var(--ink); outline: none; }
+.legend-row:hover, .legend-row:focus-visible { background: rgba(160, 180, 255, 0.08); }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bot-color); box-shadow: 0 0 10px 1px var(--bot-color); }
+.legend-name { letter-spacing: 0.01em; }
+.legend-count { font-variant-numeric: tabular-nums; color: var(--muted); }
+#tooltip { position: fixed; left: 0; top: 0; z-index: 3; max-width: 320px; padding: 9px 12px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--glass); backdrop-filter: blur(10px); pointer-events: none; display: grid; gap: 4px; }
+#tooltip[hidden], #ring[hidden], #selection-ring[hidden], #card[hidden] { display: none; }
+#tooltip strong { font-family: var(--serif); font-weight: 600; font-size: 15px; line-height: 1.25; }
+#tooltip .meta { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+#tooltip i, #card-bot::before { width: 7px; height: 7px; border-radius: 50%; background: var(--bot-color); box-shadow: 0 0 8px var(--bot-color); display: inline-block; flex: none; }
+#ring, #selection-ring { position: fixed; left: 0; top: 0; z-index: 2; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55); pointer-events: none; }
+#selection-ring { border-color: rgba(255, 255, 255, 0.85); border-style: dashed; }
+#card { position: fixed; right: 28px; bottom: 28px; z-index: 4; width: 296px; padding: 18px 18px 16px; border: 1px solid var(--edge); border-top: 2px solid var(--bot-color); border-radius: 14px; background: var(--glass); backdrop-filter: blur(14px); display: grid; gap: 12px; }
+#card-title { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 20px; line-height: 1.2; padding-right: 26px; }
+#card-bot { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+#card-facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; }
+#card-facts dt { color: var(--muted); }
+#card-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#card-link { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); border-top: 1px solid var(--edge); padding-top: 10px; }
+#card-close { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; }
+#card-close:hover, #card-close:focus-visible { background: rgba(160, 180, 255, 0.12); color: var(--ink); outline: none; }
+#card-close svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+@media (max-width: 640px) { #card { left: 14px; right: 14px; bottom: 14px; width: auto; } #legend { top: 14px; left: 14px; } }
+@media (prefers-reduced-motion: reduce) { #tooltip, #card { transition: none; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="vignette"></div>
+<ul id="legend" aria-label="Bots"></ul>
+<div id="ring" hidden></div>
+<div id="selection-ring" hidden></div>
+<div id="tooltip" role="tooltip" hidden></div>
+<section id="card" hidden aria-label="Detalhes do item">
+  <h2 id="card-title"></h2>
+  <span id="card-bot"></span>
+  <dl id="card-facts"></dl>
+  <p id="card-link"></p>
+  <button id="card-close" type="button" aria-label="Fechar detalhes">
+    <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>
+  </button>
+</section>
+<script src="brain.bundle.js"></script>
+</body>
+</html>

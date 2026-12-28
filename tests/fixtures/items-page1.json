@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "result": {
+    "items": [
+      {
+        "number": 2,
+        "title": "Synthetic open task",
+        "doneMeans": "Synthetic done criterion",
+        "status": "in_progress",
+        "createdAt": 1790000000000,
+        "closedAt": null,
+        "links": []
+      },
+      {
+        "number": 1,
+        "title": "Synthetic closed task",
+        "doneMeans": "Another synthetic criterion",
+        "status": "done",
+        "createdAt": 1780000000000,
+        "closedAt": 1785000000000,
+        "links": [
+          { "kind": "dispatch", "ref": "ctx_synthetic" },
+          { "kind": "pr", "ref": "owner/repo#5", "pr": { "number": 5, "url": "https://example.test/owner/repo/pull/5", "state": "merged" } }
+        ]
+      }
+    ],
+    "nextCursor": "c2"
+  }
+}

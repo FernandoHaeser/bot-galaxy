@@ -1,0 +1,20 @@
+Bot Galaxy bundles the following third-party material. Full license notes live in assets/.
+
+Brain mesh (assets/brain.glb)
+  "Brain Model" by Nevit Dilmen, via NIH 3D (https://3d.nih.gov/entries/3DPX-002739).
+  Licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+  Modified: decimated, rotated, rescaled and given a per-vertex curvature attribute. See assets/LICENSE-brain.md.
+
+Fonts (assets/*.woff2)
+  Press Start 2P, Copyright 2012 The Press Start 2P Project Authors. SIL Open Font License 1.1. See assets/LICENSE-press-start-2p.txt.
+  VT323, Copyright 2011 The VT323 Project Authors. SIL Open Font License 1.1. See assets/LICENSE-vt323.txt.
+
+Intro artwork (assets/intro-hands.json)
+  ASCII rendering of a detail of "The Creation of Adam" by Michelangelo Buonarroti (c. 1508-1512), public domain,
+  via Wikimedia Commons. See assets/LICENSE-intro.md.
+
+Libraries
+  three.js (MIT), bundled into main.js. Full license and copyright in assets/LICENSE-three.txt.
+
+main.js starts with a readable banner that repeats the licenses above (plugin MIT, three.js MIT, both OFL texts, brain mesh attribution),
+so every installed copy carries them.

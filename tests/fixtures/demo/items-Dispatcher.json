@@ -1,0 +1,32 @@
+{
+ "ok": true,
+ "result": {
+  "botName": "Dispatcher",
+  "items": [
+   {
+    "number": 1,
+    "title": "Pick the right bot for the release notes",
+    "doneMeans": "Pick the right bot for the release notes: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1793476801234,
+    "closedAt": 1793523601234
+   },
+   {
+    "number": 2,
+    "title": "Summarize pending items for the week",
+    "doneMeans": "Summarize pending items for the week: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1795064401234,
+    "closedAt": 1795150801234
+   },
+   {
+    "number": 3,
+    "title": "Route the crash report to the builder",
+    "doneMeans": "Route the crash report to the builder: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1796637601234,
+    "closedAt": 1796731201234
+   }
+  ]
+ }
+}

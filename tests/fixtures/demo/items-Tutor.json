@@ -1,0 +1,16 @@
+{
+ "ok": true,
+ "result": {
+  "botName": "Tutor",
+  "items": [
+   {
+    "number": 42,
+    "title": "Study plan: linear algebra fundamentals",
+    "doneMeans": "Study plan: linear algebra fundamentals: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1793469601234,
+    "closedAt": 1793545201234
+   }
+  ]
+ }
+}

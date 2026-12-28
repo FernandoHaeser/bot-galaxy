@@ -1,0 +1,32 @@
+{
+ "ok": true,
+ "result": {
+  "botName": "Reviewer",
+  "items": [
+   {
+    "number": 39,
+    "title": "Review pull request 12: search filters",
+    "doneMeans": "Review pull request 12: search filters: result reviewed and accepted by the owner",
+    "status": "canceled",
+    "createdAt": 1793480401234,
+    "closedAt": 1793494801234
+   },
+   {
+    "number": 40,
+    "title": "Review pull request 14: image cache",
+    "doneMeans": "Review pull request 14: image cache: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1795064401234,
+    "closedAt": 1795150801234
+   },
+   {
+    "number": 41,
+    "title": "Review the login form fix",
+    "doneMeans": "Review the login form fix: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1796641201234,
+    "closedAt": 1796702401234
+   }
+  ]
+ }
+}

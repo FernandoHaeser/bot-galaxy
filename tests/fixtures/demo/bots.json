@@ -1,0 +1,35 @@
+{
+ "ok": true,
+ "result": {
+  "bots": [
+   {
+    "name": "Dispatcher",
+    "specialty": "Route each request to the right bot and summarize what is pending."
+   },
+   {
+    "name": "Leader",
+    "specialty": "Product owner and tech lead: turns the roadmap into tasks and dispatches workers."
+   },
+   {
+    "name": "Builder",
+    "specialty": "Implements scoped tasks in a project and reports the commits."
+   },
+   {
+    "name": "Reviewer",
+    "specialty": "Independent second opinion on a diff or pull request."
+   },
+   {
+    "name": "Tutor",
+    "specialty": "Study tutor that guides the student instead of doing the work."
+   },
+   {
+    "name": "Runner",
+    "specialty": "Runs mechanical, repetitive tasks with a verifiable result."
+   },
+   {
+    "name": "Scout",
+    "specialty": "Research assistant: finds sources, compares options and summarizes."
+   }
+  ]
+ }
+}

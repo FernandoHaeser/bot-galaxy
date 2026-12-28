@@ -1,0 +1,56 @@
+{
+ "ok": true,
+ "result": {
+  "botName": "Builder",
+  "items": [
+   {
+    "number": 33,
+    "title": "Fix the validation on the login form",
+    "doneMeans": "Fix the validation on the login form: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1793484001234,
+    "closedAt": 1793520001234
+   },
+   {
+    "number": 34,
+    "title": "Add pull to refresh on the feed",
+    "doneMeans": "Add pull to refresh on the feed: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1794265201234,
+    "closedAt": 1794344401234
+   },
+   {
+    "number": 35,
+    "title": "Implement the settings screen",
+    "doneMeans": "Implement the settings screen: result reviewed and accepted by the owner",
+    "status": "needs_you",
+    "createdAt": 1795060801234,
+    "closedAt": null
+   },
+   {
+    "number": 36,
+    "title": "Handle empty states in the list",
+    "doneMeans": "Handle empty states in the list: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1795852801234,
+    "closedAt": 1795863601234
+   },
+   {
+    "number": 37,
+    "title": "Refactor the image cache",
+    "doneMeans": "Refactor the image cache: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1796652001234,
+    "closedAt": 1796724001234
+   },
+   {
+    "number": 38,
+    "title": "Wire the profile screen to the API",
+    "doneMeans": "Wire the profile screen to the API: result reviewed and accepted by the owner",
+    "status": "done",
+    "createdAt": 1797444001234,
+    "closedAt": 1797462001234
+   }
+  ]
+ }
+}
