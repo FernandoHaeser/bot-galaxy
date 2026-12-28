@@ -222,6 +222,7 @@ export interface IntroOptions {
 }
 
 export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize, keyTarget }: IntroOptions) {
+  const { doc: ownerDocument, win: ownerWindow } = hostOf(canvas);
   const context = canvas.getContext('2d') as CanvasRenderingContext2D;
   const spark = buildSpark();
   const random = createRandom(1503);
@@ -246,7 +247,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
   async function layout() {
     building = true;
     layoutDirty = false;
-    ratio = hostOf(canvas).win.devicePixelRatio || 1;
+    ratio = ownerWindow.devicePixelRatio || 1;
     const size = getSize();
     width = size.width;
     height = size.height;
@@ -264,8 +265,8 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     const gap = GAP_HALF_COLS * cell;
     const tipMiddleRow = (handsData.left_tip.row + handsData.right_tip.row) / 2;
     const originY = centerY - tipMiddleRow * cell;
-    const leftBuilt = await buildHandTexture(handsData.left, atlas, hostOf(canvas).win);
-    const rightBuilt = await buildHandTexture(handsData.right, atlas, hostOf(canvas).win);
+    const leftBuilt = await buildHandTexture(handsData.left, atlas, ownerWindow);
+    const rightBuilt = await buildHandTexture(handsData.right, atlas, ownerWindow);
     const leftOriginX = centerX - gap - handsData.left_tip.col * cell;
     const rightOriginX = centerX + gap - (handsData.right_tip.col - handsData.split_column) * cell;
     hands = {
@@ -273,7 +274,7 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
       right: { ...rightBuilt, originX: rightOriginX, originY, hiddenShift: width - rightOriginX + cell }
     };
     seedDust();
-    await yieldToBrowser(hostOf(canvas).win);
+    await yieldToBrowser(ownerWindow);
     warmUpTextures();
     building = false;
   }
@@ -524,8 +525,8 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     fixedTime = time;
     canvas.hidden = false;
     seedEffects();
-    if (hostOf(canvas).doc.fonts && hostOf(canvas).doc.fonts.load) {
-      await Promise.race([hostOf(canvas).doc.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => hostOf(canvas).win.setTimeout(resolve, 900))]);
+    if (ownerDocument.fonts && ownerDocument.fonts.load) {
+      await Promise.race([ownerDocument.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => ownerWindow.setTimeout(resolve, 900))]);
     }
     await layout();
     if (disposed) return;

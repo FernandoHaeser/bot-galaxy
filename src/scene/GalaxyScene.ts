@@ -75,7 +75,6 @@ export interface GalaxyScene {
   setLayout: (layout: LayoutId) => void;
   stats: () => SceneStats;
   debug: SceneDebug;
-  rehost: () => void;
   dispose: () => void;
 }
 
@@ -177,6 +176,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   const { elements, assets, onSettingsChange } = options;
   const isStill = Boolean(options.still);
   const root = elements.root;
+  const { win: ownerWindow } = hostOf(root);
   const container = elements.stage;
   const settings: SceneSettings = { ...options.settings };
   const cleanups: Array<() => void> = [];
@@ -200,7 +200,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
 
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 400);
   const scene = new THREE.Scene();
-  const reducedMotionQuery = hostOf(root).win.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotionQuery = ownerWindow.matchMedia("(prefers-reduced-motion: reduce)");
 
   const shared = {
     uTime: { value: 0 },
@@ -268,7 +268,6 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   let visible = true;
   let running = false;
   let frameHandle = 0;
-  let frameHost: Window = hostOf(root).win;
   let readyToRender = false;
   let flight: Flight | null = null;
   let intro: ReturnType<typeof createIntro> | null = null;
@@ -334,8 +333,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
   }
 
   function scheduleFrame(): number {
-    frameHost = hostOf(root).win;
-    return frameHost.requestAnimationFrame(frame);
+    return ownerWindow.requestAnimationFrame(frame);
   }
 
   function wake(): void {
@@ -507,7 +505,7 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     cssWidth = width;
     cssHeight = height;
     const budgetRatio = Math.sqrt(preset.pixelBudget / (cssWidth * cssHeight));
-    applyPixelRatio(Math.min(hostOf(root).win.devicePixelRatio || 1, preset.ratioCap, budgetRatio));
+    applyPixelRatio(Math.min(ownerWindow.devicePixelRatio || 1, preset.ratioCap, budgetRatio));
     if (intro) intro.markDirty();
     wake();
   }
@@ -1337,19 +1335,11 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
     };
   }
 
-  function rehost(): void {
-    if (disposed) return;
-    frameHost.cancelAnimationFrame(frameHandle);
-    running = false;
-    hostBinding.rebind();
-    resize();
-  }
-
   function dispose(): void {
     if (disposed) return;
     disposed = true;
     running = false;
-    frameHost.cancelAnimationFrame(frameHandle);
+    ownerWindow.cancelAnimationFrame(frameHandle);
     cleanups.forEach((cleanup) => cleanup());
     cleanups.length = 0;
     if (intro) intro.dispose();
@@ -1536,5 +1526,5 @@ export function createGalaxyScene(options: SceneOptions): GalaxyScene {
       })),
   };
 
-  return { setData, setVisible, applySettings, resize, startGrow, finishReplay, setLayout, stats, debug, rehost, dispose };
+  return { setData, setVisible, applySettings, resize, startGrow, finishReplay, setLayout, stats, debug, dispose };
 }

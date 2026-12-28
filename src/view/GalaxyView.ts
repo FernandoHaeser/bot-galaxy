@@ -36,6 +36,8 @@ export class GalaxyView extends ItemView {
   private intersection: IntersectionObserver | null = null;
   private hostBinding: HostBinding | null = null;
   private stopMigration: (() => void) | null = null;
+  private mountGeneration = 0;
+  private workspaceEventsBound = false;
   private pollTimer: number | null = null;
   private pollWindow: Window = window;
   private visible = false;
@@ -65,6 +67,11 @@ export class GalaxyView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.closed = false;
+    await this.mount();
+  }
+
+  private async mount(): Promise<void> {
+    const generation = ++this.mountGeneration;
     this.contentEl.empty();
     this.contentEl.addClass("bot-galaxy-view");
     const root = this.contentEl.createDiv();
@@ -78,9 +85,9 @@ export class GalaxyView extends ItemView {
     } catch (error) {
       console.error("[bot-galaxy] could not load the bundled fonts", error);
     }
-    if (this.closed) return;
-    await new Promise<void>((resolve) => this.containerEl.win.requestAnimationFrame(() => resolve()));
-    if (this.closed) return;
+    if (this.closed || generation !== this.mountGeneration) return;
+    await new Promise<void>((resolve) => hostOf(root).win.requestAnimationFrame(() => resolve()));
+    if (this.closed || generation !== this.mountGeneration) return;
 
     try {
       this.assets = createAssets();
@@ -103,16 +110,18 @@ export class GalaxyView extends ItemView {
     this.appliedSignature = loaderSignature(this.getSettings());
     this.rebuildLoader();
     this.hostBinding = bindHostEvents(root, () => this.evaluateVisibility());
-    this.stopMigration = root.onWindowMigrated(() => this.handleWindowMigrated());
-    this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.evaluateVisibility()));
-    this.registerEvent(this.app.workspace.on("layout-change", () => this.evaluateVisibility()));
+    this.stopMigration = root.onWindowMigrated(() => void this.handleWindowMigrated());
     this.intersection = new IntersectionObserver(() => this.evaluateVisibility());
     this.intersection.observe(root);
+    if (!this.workspaceEventsBound) {
+      this.workspaceEventsBound = true;
+      this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.evaluateVisibility()));
+      this.registerEvent(this.app.workspace.on("layout-change", () => this.evaluateVisibility()));
+    }
     this.evaluateVisibility();
   }
 
-  async onClose(): Promise<void> {
-    this.closed = true;
+  private teardownMount(): void {
     this.stopPolling();
     this.loader?.cancel();
     this.loader = null;
@@ -125,6 +134,12 @@ export class GalaxyView extends ItemView {
     this.releaseScene();
     this.elements = null;
     this.visible = false;
+  }
+
+  async onClose(): Promise<void> {
+    this.closed = true;
+    this.mountGeneration += 1;
+    this.teardownMount();
     this.lastData = null;
     this.contentEl.empty();
     this.contentEl.removeClass("bot-galaxy-view");
@@ -165,16 +180,14 @@ export class GalaxyView extends ItemView {
     });
   }
 
-  private handleWindowMigrated(): void {
+  private async handleWindowMigrated(): Promise<void> {
     if (this.closed) return;
-    this.stopPolling();
-    this.hostBinding?.rebind();
-    this.scene?.rehost();
-    if (this.visible) this.startPolling();
+    this.teardownMount();
+    await this.mount();
   }
 
   private evaluateVisibility(): void {
-    if (this.closed) return;
+    if (this.closed || !this.scene) return;
     const { doc } = hostOf(this.containerEl);
     this.setVisible(isViewActive({ shown: this.containerEl.isShown(), documentHidden: doc.hidden, windowFocused: doc.hasFocus() }));
   }
