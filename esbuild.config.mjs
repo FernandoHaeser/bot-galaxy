@@ -1,5 +1,5 @@
 import esbuild from "esbuild";
-import builtins from "builtin-modules";
+import { builtinModules } from "node:module";
 import { readFileSync } from "node:fs";
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8").trim().replaceAll("*/", "* /");
@@ -46,7 +46,7 @@ const context = await esbuild.context({
     "@lezer/common",
     "@lezer/highlight",
     "@lezer/lr",
-    ...builtins,
+    ...builtinModules,
   ],
   format: "cjs",
   target: "es2020",

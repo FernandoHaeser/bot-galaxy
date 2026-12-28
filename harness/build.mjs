@@ -1,10 +1,10 @@
 import esbuild from "esbuild";
-import builtins from "builtin-modules";
+import { builtinModules } from "node:module";
 
 const stubNodeBuiltins = {
   name: "stub-node-builtins",
   setup(build) {
-    const filter = new RegExp(`^(node:)?(${builtins.join("|")})$`);
+    const filter = new RegExp(`^(node:)?(${builtinModules.join("|")})$`);
     build.onResolve({ filter }, (args) => ({ path: args.path, namespace: "node-stub" }));
     build.onLoad({ filter: /.*/, namespace: "node-stub" }, () => ({ contents: "module.exports = {};", loader: "js" }));
   },
