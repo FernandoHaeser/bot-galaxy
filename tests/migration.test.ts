@@ -5,8 +5,11 @@ import { createInterface } from "../src/scene/dom";
 import { createOverlay } from "../src/scene/overlay";
 import type { SceneBot } from "../src/scene/types";
 
+let fontGate: Promise<void> = Promise.resolve();
+
 const registerFontsMock = vi.fn(async (doc: Document) => {
   void doc;
+  await fontGate;
 });
 
 vi.mock("../src/view/fonts", () => ({
@@ -94,6 +97,7 @@ const flush = async (): Promise<void> => {
 
 beforeEach(() => {
   sceneLog.length = 0;
+  fontGate = Promise.resolve();
   registerFontsMock.mockClear();
   vi.stubGlobal("IntersectionObserver", class {
     observe(): void {}
@@ -145,6 +149,85 @@ describe("window migration", () => {
     await view.onClose();
     expect(sceneLog[1].disposed).toBe(true);
     expect(bClear).toHaveBeenCalledWith(sceneLog[1].id);
+  });
+});
+
+describe("migration during a pending mount", () => {
+  async function openPending() {
+    const { GalaxyView } = await import("../src/view/GalaxyView");
+    const a = shell(document);
+    const b = shell(new JSDOM("", { pretendToBeVisual: true }).window.document);
+    const view = new GalaxyView({} as never, () => settings, () => undefined);
+    view.contentEl = elementIn(a);
+    view.containerEl = view.contentEl;
+    return { view, a, b };
+  }
+
+  it("while fonts load: ends mounted once in the final window with its fonts", async () => {
+    let release: () => void = () => undefined;
+    fontGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { view, a, b } = await openPending();
+    const opening = view.onOpen();
+    await Promise.resolve();
+    view.contentEl = elementIn(b);
+    view.containerEl = view.contentEl;
+    migrate(b.win);
+    release();
+    await opening;
+    await flush();
+    expect(registerFontsMock.mock.calls.map(([doc]) => doc)).toEqual([a.doc, b.doc]);
+    expect(sceneLog).toHaveLength(1);
+    expect(sceneLog[0].win).toBe(b.win);
+    expect(sceneLog[0].disposed).toBe(false);
+    await view.onClose();
+    expect(sceneLog[0].disposed).toBe(true);
+  });
+
+  it("while waiting for the first frame: cancels that frame and mounts once in the new window", async () => {
+    const { view, a, b } = await openPending();
+    const aCancel = vi.spyOn(a.win, "cancelAnimationFrame");
+    const opening = view.onOpen();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+    expect(sceneLog).toHaveLength(0);
+    view.contentEl = elementIn(b);
+    view.containerEl = view.contentEl;
+    migrate(b.win);
+    await opening;
+    await flush();
+    expect(aCancel).toHaveBeenCalledTimes(1);
+    expect(registerFontsMock.mock.calls.map(([doc]) => doc)).toEqual([a.doc, b.doc]);
+    expect(sceneLog).toHaveLength(1);
+    expect(sceneLog[0].win).toBe(b.win);
+    await view.onClose();
+  });
+
+  it("onClose while mounting mounts nothing", async () => {
+    let release: () => void = () => undefined;
+    fontGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { view } = await openPending();
+    const opening = view.onOpen();
+    await Promise.resolve();
+    await view.onClose();
+    release();
+    await opening;
+    await flush();
+    expect(sceneLog).toHaveLength(0);
+  });
+
+  it("onClose while waiting for the first frame mounts nothing and cancels the frame", async () => {
+    const { view, a } = await openPending();
+    const aCancel = vi.spyOn(a.win, "cancelAnimationFrame");
+    const opening = view.onOpen();
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+    await view.onClose();
+    await opening;
+    await flush();
+    expect(aCancel).toHaveBeenCalledTimes(1);
+    expect(sceneLog).toHaveLength(0);
   });
 });
 

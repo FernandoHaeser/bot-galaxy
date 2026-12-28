@@ -411,8 +411,13 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
       box.h = box.el.offsetHeight;
     });
   }
-  ownerWindow.requestAnimationFrame(measure);
-  if (ownerDocument.fonts) void ownerDocument.fonts.ready.then(measure);
+  let overlayDisposed = false;
+  const measureFrame = ownerWindow.requestAnimationFrame(measure);
+  if (ownerDocument.fonts) {
+    void ownerDocument.fonts.ready.then(() => {
+      if (!overlayDisposed) measure();
+    });
+  }
 
   function renderTyper(typer: Typer): void {
     typer.typed.textContent = typer.text.slice(0, typer.count);
@@ -793,6 +798,8 @@ export function createOverlay({ elements, bots, nodes, counts, overflow, omitted
   }
 
   function dispose() {
+    overlayDisposed = true;
+    ownerWindow.cancelAnimationFrame(measureFrame);
     ownerWindow.clearInterval(refreshTimer);
     boxes.forEach((box) => {
       if (box.typer) {

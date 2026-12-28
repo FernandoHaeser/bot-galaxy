@@ -123,7 +123,6 @@ const SPARK_SIZE = 13;
 const SPARK_ARM = 6;
 const SPARK_DIAGONAL = 4;
 
-const yieldToBrowser = (win: Window) => new Promise((resolve) => win.setTimeout(resolve, 0));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const mixColor = (amount: number) =>
@@ -158,7 +157,7 @@ function buildGlyphAtlas(deviceCell: number): GlyphAtlas {
   return { atlas, deviceCell, noiseOffset };
 }
 
-async function buildHandTexture(lines: string[], atlas: GlyphAtlas, win: Window): Promise<HandTexture> {
+async function buildHandTexture(lines: string[], atlas: GlyphAtlas, pause: () => Promise<void>, isDisposed: () => boolean): Promise<HandTexture> {
   const deviceCell = atlas.deviceCell;
   const columns = Math.max(...lines.map((line) => line.length));
   const texture = createEl('canvas');
@@ -174,7 +173,10 @@ async function buildHandTexture(lines: string[], atlas: GlyphAtlas, win: Window)
       context.drawImage(atlas.atlas, level * deviceCell, 0, deviceCell, deviceCell, col * deviceCell, row * deviceCell, deviceCell, deviceCell);
       cells.push({ col, row, level });
     }
-    if (row % ROWS_PER_SLICE === ROWS_PER_SLICE - 1) await yieldToBrowser(win);
+    if (row % ROWS_PER_SLICE === ROWS_PER_SLICE - 1) {
+      await pause();
+      if (isDisposed()) break;
+    }
   }
   return { texture, cells, columns, rows: lines.length };
 }
@@ -243,6 +245,17 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
   let layoutDirty = true;
   let building = false;
   let disposed = false;
+  const pendingPauses = new Map<number, () => void>();
+
+  function pause(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => {
+      const handle = ownerWindow.setTimeout(() => {
+        pendingPauses.delete(handle);
+        resolve();
+      }, milliseconds);
+      pendingPauses.set(handle, resolve);
+    });
+  }
 
   async function layout() {
     building = true;
@@ -265,8 +278,16 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     const gap = GAP_HALF_COLS * cell;
     const tipMiddleRow = (handsData.left_tip.row + handsData.right_tip.row) / 2;
     const originY = centerY - tipMiddleRow * cell;
-    const leftBuilt = await buildHandTexture(handsData.left, atlas, ownerWindow);
-    const rightBuilt = await buildHandTexture(handsData.right, atlas, ownerWindow);
+    const leftBuilt = await buildHandTexture(handsData.left, atlas, () => pause(0), () => disposed);
+    if (disposed) {
+      building = false;
+      return;
+    }
+    const rightBuilt = await buildHandTexture(handsData.right, atlas, () => pause(0), () => disposed);
+    if (disposed) {
+      building = false;
+      return;
+    }
     const leftOriginX = centerX - gap - handsData.left_tip.col * cell;
     const rightOriginX = centerX + gap - (handsData.right_tip.col - handsData.split_column) * cell;
     hands = {
@@ -274,7 +295,11 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
       right: { ...rightBuilt, originX: rightOriginX, originY, hiddenShift: width - rightOriginX + cell }
     };
     seedDust();
-    await yieldToBrowser(ownerWindow);
+    await pause(0);
+    if (disposed) {
+      building = false;
+      return;
+    }
     warmUpTextures();
     building = false;
   }
@@ -508,6 +533,11 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     disposed = true;
     finished = true;
     running = false;
+    pendingPauses.forEach((resolve, handle) => {
+      ownerWindow.clearTimeout(handle);
+      resolve();
+    });
+    pendingPauses.clear();
     keyTarget.removeEventListener('keydown', handleKey, true);
     canvas.removeEventListener('pointerdown', handlePointer);
     canvas.hidden = true;
@@ -526,8 +556,9 @@ export function createIntro({ canvas, reducedMotion, onIgnite, onFinish, getSize
     canvas.hidden = false;
     seedEffects();
     if (ownerDocument.fonts && ownerDocument.fonts.load) {
-      await Promise.race([ownerDocument.fonts.load('10px "Press Start 2P"'), new Promise((resolve) => ownerWindow.setTimeout(resolve, 900))]);
+      await Promise.race([ownerDocument.fonts.load('10px "Press Start 2P"'), pause(900)]);
     }
+    if (disposed) return;
     await layout();
     if (disposed) return;
     keyTarget.addEventListener('keydown', handleKey, true);

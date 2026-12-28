@@ -37,6 +37,7 @@ export class GalaxyView extends ItemView {
   private hostBinding: HostBinding | null = null;
   private stopMigration: (() => void) | null = null;
   private mountGeneration = 0;
+  private cancelMountFrame: (() => void) | null = null;
   private workspaceEventsBound = false;
   private pollTimer: number | null = null;
   private pollWindow: Window = window;
@@ -79,6 +80,7 @@ export class GalaxyView extends ItemView {
     this.elements = elements;
     elements.status.hidden = false;
     elements.status.textContent = "carregando…";
+    this.stopMigration = root.onWindowMigrated(() => void this.handleWindowMigrated());
 
     try {
       await registerFonts(root.ownerDocument);
@@ -86,7 +88,18 @@ export class GalaxyView extends ItemView {
       console.error("[bot-galaxy] could not load the bundled fonts", error);
     }
     if (this.closed || generation !== this.mountGeneration) return;
-    await new Promise<void>((resolve) => hostOf(root).win.requestAnimationFrame(() => resolve()));
+    await new Promise<void>((resolve) => {
+      const win = hostOf(root).win;
+      const handle = win.requestAnimationFrame(() => {
+        this.cancelMountFrame = null;
+        resolve();
+      });
+      this.cancelMountFrame = () => {
+        win.cancelAnimationFrame(handle);
+        this.cancelMountFrame = null;
+        resolve();
+      };
+    });
     if (this.closed || generation !== this.mountGeneration) return;
 
     try {
@@ -110,7 +123,6 @@ export class GalaxyView extends ItemView {
     this.appliedSignature = loaderSignature(this.getSettings());
     this.rebuildLoader();
     this.hostBinding = bindHostEvents(root, () => this.evaluateVisibility());
-    this.stopMigration = root.onWindowMigrated(() => void this.handleWindowMigrated());
     this.intersection = new IntersectionObserver(() => this.evaluateVisibility());
     this.intersection.observe(root);
     if (!this.workspaceEventsBound) {
@@ -122,6 +134,7 @@ export class GalaxyView extends ItemView {
   }
 
   private teardownMount(): void {
+    this.cancelMountFrame?.();
     this.stopPolling();
     this.loader?.cancel();
     this.loader = null;
