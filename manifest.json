@@ -1,9 +1,9 @@
 {
   "id": "bot-galaxy",
   "name": "Bot Galaxy",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "minAppVersion": "1.7.2",
-  "description": "A live 3D map of your Orca bots: a brain, a galaxy or a solar system with every item, worker and memory fact as a point.",
+  "description": "Shows your Orca bots as a live 3D brain, galaxy or solar system, with every item, worker and memory fact as a point.",
   "author": "Fernando Haeser",
   "isDesktopOnly": true
 }

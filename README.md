@@ -73,7 +73,7 @@ Bot Galaxy is not in the Obsidian community plugin store yet.
 
 ## Usage
 
-Open the command palette and run **Open Bot Galaxy** (or click the orbit icon in the ribbon). The view opens in its own tab.
+Open the command palette and run **Bot Galaxy: Open view** (or click the orbit icon in the ribbon). The view opens in its own tab.
 
 | Control | What it does |
 | --- | --- |
@@ -84,8 +84,6 @@ Open the command palette and run **Open Bot Galaxy** (or click the orbit icon in
 | Mode buttons (bottom) | Switch between brain, galaxy and solar system |
 | `Ver crescer` | Start the history replay |
 | `Esc` | Finish the replay, or close the details card |
-
-A second command, **Log diagnostics to the console**, prints internal numbers for bug reports.
 
 ### Settings
 
@@ -101,6 +99,17 @@ A second command, **Log diagnostics to the console**, prints internal numbers fo
 | Bot colors | automatic | One color picker per bot. |
 
 Up to 10 bots are drawn. If you have more, bots with live work are ranked first, then the others by point count, and the rest are left out of the scene.
+
+## What this plugin accesses
+
+The Obsidian plugin scanner reports two capabilities, "Direct Filesystem Access" and "Shell Execution". Both are inherent to reading Orca data and are limited as follows.
+
+| Capability | Node module | Exactly what it does |
+| --- | --- | --- |
+| Filesystem, read-only | `fs` | Reads `<bot>/bot.json`, `<bot>/MEMORY.md` and `<bot>/memory/journal/*.md` under the bots folder (default `~/.orca/bots`). Paths are resolved with `realpath` and anything that leaves the bots folder is ignored. It never writes, renames or deletes anything there. |
+| Shell execution | `child_process` | Starts the `orca` command-line tool only, with fixed argument lists (`bot list --json`, `bot item list --bot <name> --all --json`, `bot work list --bot <name> --json`). It uses `spawn` without a shell, so nothing is interpolated into a command line. |
+| Network | none | The plugin code makes no network calls and has no telemetry. |
+| Vault | none | Nothing is read from or written to your vault. The only file written is the plugin's own `data.json` settings file. |
 
 ## Privacy and safety
 
@@ -133,22 +142,24 @@ Up to 10 bots are drawn. If you have more, bots with live work are ranked first,
 
 ## Development
 
-Requirements: Node 18 or newer (`.nvmrc` pins 20).
+Requirements: Node 20 or newer (`.nvmrc` pins 20).
 
 ```sh
 npm install
+npm run lint
 npm test
 npm run build
 npm run check:focus
 ```
 
+- `npm run lint` runs ESLint with `eslint-plugin-obsidianmd` (the Obsidian plugin guidelines) and the type-checked `typescript-eslint` rules. It must report no errors and no warnings.
 - `npm test` runs the unit tests (parsers, CLI client, model, scene input, replay, card rendering, loader) with a synthetic demo fixture of `orca` JSON in `tests/fixtures/demo/`.
 - `npm run build` type-checks and produces `main.js`. The brain mesh, fonts and intro are inlined.
 - `npm run check:focus` builds the browser harness and runs `harness/checks/focus.mjs` in a headed Chromium-based browser. It asserts that nothing renders and that the replay, camera flight and intro clocks stand still while the window is unfocused, and that everything resumes on focus. Set `BROWSER_PATH` to a Chrome, Chromium or Brave binary (default: Brave on macOS). It exits non-zero on any failed assertion or console error. The harness uses Obsidian's `app.css` from `/tmp/obs/app.css` when present.
 - `npm run shots` regenerates the README screenshots and GIF from the demo fixture (needs Node 22, a Chromium-based browser, `ffmpeg` and ImageMagick).
 - `harness/` is a standalone page that mounts the scene without Obsidian. `prototype/` holds the standalone prototype the scene was ported from.
 
-Releases: pushing a tag builds the plugin and attaches `main.js`, `manifest.json` and `styles.css` to a GitHub release (`.github/workflows/release.yml`). The tag must be exactly the version, without a `v` prefix: for this version, tag `0.2.0`. The workflow fails unless the tag equals `manifest.json` and `package.json` versions, matches `x.y.z`, and `versions.json` maps that version to `minAppVersion`.
+Releases: pushing a tag builds the plugin and attaches `main.js`, `manifest.json` and `styles.css` to a GitHub release (`.github/workflows/release.yml`) together with GitHub build provenance attestations for the three files. Verify a download with `gh attestation verify main.js --repo FernandoHaeser/bot-galaxy`. The tag must be exactly the version, without a `v` prefix: for example, tag `0.2.1`. The workflow fails unless the tag equals `manifest.json` and `package.json` versions, matches `x.y.z`, and `versions.json` maps that version to `minAppVersion`.
 
 `main.js` starts with a readable banner holding every third-party license (plugin MIT, three.js MIT, both OFL texts, brain mesh attribution), so the three release files are enough to install it legally.
 
