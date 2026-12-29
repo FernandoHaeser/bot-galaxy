@@ -24,7 +24,7 @@ Orca is the AI bot app this plugin reads from ([orca.dev](https://orca.dev)). Th
 - **"Ver crescer" history replay.** Replays the displayed history from the real creation dates, with pause and skip. The displayed history is up to the 160 most recent non-live points per displayed bot plus all live items, with at most ten bots drawn (bots with live work first).
 - **ASCII intro.** A short ASCII rendering of Michelangelo's *Creation of Adam* plays before the first view (can be turned off).
 - **8-bit black interface.** Pixel fonts, pixel frames and a black background that sits well in any Obsidian theme.
-- **Quality presets.** `auto`, `high`, `medium` and `low`. Auto measures the GPU frame time and adapts.
+- **Quality presets.** `auto`, `high`, `medium` and `low`. Auto estimates the render cost per frame and adapts.
 - **Minimal or all labels.** Minimal highlights one thing at a time; all shows every bot name and callout.
 - **Click for details.** Select any point to read its title, status, dates and "done means" text.
 
@@ -121,7 +121,7 @@ The Obsidian plugin scanner reports two capabilities, "Direct Filesystem Access"
 
 ## Performance
 
-- Auto quality measures the real GPU frame time and drops one level if frames take more than 11 ms. It goes back up after several minutes of headroom.
+- Auto quality estimates the render cost per frame (wall-clock time around the render plus a synchronous pixel read) and drops one level if frames take more than 11 ms. It goes back up after several minutes of headroom.
 - The render loop stops when the tab is hidden or Obsidian loses focus and nothing is animating. Replay and camera flights stand still while suspended and resume on focus.
 - Background refreshes (the `orca` calls) stop whenever the view is hidden or Obsidian loses window focus, and one refresh runs as soon as it is visible and focused again.
 - If the scene is heavy on your machine, set Quality to `medium` or `low` and Labels to `minimal`.

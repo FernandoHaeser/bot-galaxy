@@ -4,9 +4,9 @@ How Bot Galaxy went from an idea to a published Obsidian plugin. Newest entry fi
 
 ## 2026-12-29: 0.2.1 passes the directory review
 
-The Obsidian community directory scanned 0.2.1 and marked it completed. Three warnings remain: `fs`, `child_process` and a floating promise at `src/settings.ts:198`.
+The Obsidian community directory scanned 0.2.1 and marked it completed. The scan still reports three warnings: `fs`, `child_process` and a promise at `src/settings.ts:198`.
 
-The first two are inherent. The plugin reads the Orca bot folders from disk and runs the `orca` CLI to get live data, and both are documented in the README. The promise warning is a real, small leftover that still needs a fix.
+The first two are inherent. The plugin reads the Orca bot folders from disk and runs the `orca` CLI to get live data, and both are documented in the README. The promise warning is reported by the scan and has not been triaged yet.
 
 Learned: a review warning is not always a bug. Some describe what the plugin is for, so the honest answer is to document them, not to remove the feature.
 
@@ -15,7 +15,7 @@ Learned: a review warning is not always a bug. Some describe what the plugin is 
 0.2.0 failed the automated directory review, so 0.2.1 went out the same day. What changed:
 
 - The view is no longer detached when the plugin unloads, so a moved tab keeps its place after a reload.
-- Styles are static: no inline styling from script, no `!important`, no `all:` resets, no `font-smooth`.
+- The stylesheet lost every `!important`, `all:` reset and `font-smooth`, and a static value that was set from script (the layout tab count) moved into `styles.css`. Values computed at runtime, such as element position and size, the replay bar width and bot colors, are still set inline.
 - ESLint with the Obsidian plugin rules was added (`npm run lint`) and brought to zero errors. All `any` types are gone, and the brain mesh and intro assets are typed and validated.
 - The view uses its own document and window instead of the active ones, so it works in a popout window. After a popout migration the scene is rebuilt in the new window, and pending mount, intro and overlay work is cancelled on migration and dispose.
 - Settings use the declarative settings API, with the classic page kept for older versions.
@@ -45,16 +45,16 @@ Learned: a check that fails on the old bug is worth more than one that only pass
 
 ## 2026-12-28: performance and centering
 
-The first prototype already missed a 60 fps budget at the 95th percentile on a high-end laptop, and was far worse when the GPU was shared. Profiling showed the GPU was the limit, not the CPU or the page layout. The fixes:
+The first prototype was slow when the GPU was shared with another app, and its frame times were already uncomfortably close to the 16.7 ms budget of a 60 fps display on a high-end laptop. Profiling showed the GPU was the limit, not the CPU or the page layout. The fixes:
 
 - A custom bloom pass replaced the stock composer.
 - The nebula renders at a fraction of the resolution.
 - Particles dropped from 380k to 260k, with size and brightness compensation.
 - Fewer flow iterations per particle.
 - Idle throttling to 30 fps, and 15 fps without focus.
-- A quality button with an auto mode that measures real GPU time per frame and steps down or up.
+- A quality button with an auto mode that estimates the rendering cost per frame and steps down or up. The estimate is the wall-clock time around the render calls plus a synchronous one-pixel read, so it includes CPU submission and not only GPU work.
 
-Frame time at the 95th percentile went from about 14 ms to about 7.7 ms in every mode. Under a contended GPU, most frames used to miss 60 fps; afterwards the auto mode stepped down within about a second.
+Measured with vsync on, a pixel ratio of 2 emulated at 1512x982, and frame deltas from the animation-frame callback, the 95th percentile frame time went from 14.5 to 7.8 ms in the brain scene, 14.0 to 7.7 ms in the galaxy, 13.9 to 7.6 ms in the solar system and 14.8 to 7.6 ms in the replay. The intro went from 15.3 to 13.9 ms, and the share of frames over 16.9 ms went from 4.8% to 0%. These runs were under budget before and after, so the gain is headroom, not a rescue. The real win showed with a second app competing for the GPU: the median frame went from about 20 ms to 6.9 ms (before, 52 to 88% of frames took over 16.9 ms), and the auto mode stepped down within about a second.
 
 The scene was also centered on the free area beside the panel, using a bounding sphere of what is drawn and a camera view offset. Later the labels became minimal by default so the brain stays the hero of the screen.
 
