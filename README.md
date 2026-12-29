@@ -5,7 +5,7 @@
 **A live 3D map of your Orca bots, inside Obsidian.**
 
 ![Obsidian desktop only](https://img.shields.io/badge/Obsidian-desktop%20only-7c3aed)
-![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-blue)
+![Version 0.2.1](https://img.shields.io/badge/version-0.2.1-blue)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 <img src="docs/screenshots/hero.gif" alt="Bot Galaxy morphing between the brain, galaxy and solar system views" width="720">
@@ -174,7 +174,7 @@ See [`NOTICE`](NOTICE) and `assets/LICENSE-*` for the full terms.
 
 ## Status
 
-First public version: **0.2.0**. See the [changelog](CHANGELOG.md).
+First public version: **0.2.0**. See the [changelog](CHANGELOG.md) and the [devlog](DEVLOG.md).
 
 Known limits:
 
